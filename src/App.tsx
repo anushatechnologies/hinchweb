@@ -62,7 +62,7 @@ function App() {
   return (
     <BrowserRouter>
       <ScrollToTop />
-      <div className="min-h-screen flex flex-col bg-industrial-50 text-industrial-900 font-sans selection:bg-brand-500 selection:text-white">
+      <div className="min-h-screen flex flex-col bg-industrial-50 text-industrial-900 font-sans selection:bg-brand-500 selection:text-industrial-950">
         {/* Global Header */}
         <Header />
 
@@ -126,14 +126,6 @@ function App() {
             />
             <Route
               path="/order-confirmation/:id"
-              element={
-                <ProtectedRoute allowedRoles={['CUSTOMER', 'BUYER', 'SELLER', 'ADMIN']}>
-                  <OrderConfirmationPage />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/order-confirmation/:orderId"
               element={
                 <ProtectedRoute allowedRoles={['CUSTOMER', 'BUYER', 'SELLER', 'ADMIN']}>
                   <OrderConfirmationPage />

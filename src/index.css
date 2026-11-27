@@ -1,38 +1,39 @@
 @import "tailwindcss";
 
 @theme {
-  --color-brand-50: #fff7ed;
-  --color-brand-100: #ffedd5;
-  --color-brand-200: #fed7aa;
-  --color-brand-300: #fdba74;
-  --color-brand-400: #fb923c;
-  --color-brand-500: #f97316;
-  --color-brand-600: #ea580c;
-  --color-brand-700: #c2410c;
-  --color-brand-800: #9a3412;
-  --color-brand-900: #7c2d12;
-  --color-brand-950: #431407;
-  --color-brand-DEFAULT: #ea580c;
+  --color-brand-50: #e8f5e9;
+  --color-brand-100: #c8e6c9;
+  --color-brand-200: #a5d6a7;
+  --color-brand-300: #81c784;
+  --color-brand-400: #66bb6a;
+  --color-brand-500: #4caf50;
+  --color-brand-600: #2e7d32;
+  --color-brand-700: #1b5e20;
+  --color-brand-800: #145214;
+  --color-brand-900: #0d3b0d;
+  --color-brand-950: #071e07;
+  --color-brand-DEFAULT: #2e7d32;
 
-  --color-industrial-50: #f8fafc;
-  --color-industrial-100: #f1f5f9;
-  --color-industrial-200: #e2e8f0;
-  --color-industrial-300: #cbd5e1;
-  --color-industrial-400: #94a3b8;
-  --color-industrial-500: #64748b;
-  --color-industrial-600: #475569;
-  --color-industrial-700: #334155;
-  --color-industrial-800: #1e293b;
-  --color-industrial-900: #0f172a;
-  --color-industrial-950: #020617;
+  --color-industrial-50: #f0f4f8;
+  --color-industrial-100: #dce6f0;
+  --color-industrial-200: #b8cce0;
+  --color-industrial-300: #8aaec8;
+  --color-industrial-400: #5a8aaa;
+  --color-industrial-500: #3a6a8a;
+  --color-industrial-600: #2a4f6e;
+  --color-industrial-700: #1e3a54;
+  --color-industrial-800: #152a40;
+  --color-industrial-900: #0d1f30;
+  --color-industrial-950: #0a1520;
+  --color-industrial-nav: #1a2b4a;
 
   --color-success: #16a34a;
   --color-warning: #d97706;
   --color-danger: #dc2626;
   --color-info: #0284c7;
 
-  --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-display: 'Plus Jakarta Sans', 'Inter', sans-serif;
+  --font-sans: 'Montserrat', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-display: 'Montserrat', 'Inter', sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, Consolas, monospace;
 
   --shadow-subtle: 0 1px 3px rgba(0, 0, 0, 0.05), 0 1px 2px rgba(0, 0, 0, 0.03);
@@ -56,7 +57,7 @@
     margin: 0;
     padding: 0;
     min-height: 100vh;
-    background-color: #f8fafc;
+    background-color: #f0f4f8;
     color: #0f172a;
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
@@ -85,12 +86,12 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: #8aaec8;
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: #2e7d32;
 }
 
 /* ==========================================================================

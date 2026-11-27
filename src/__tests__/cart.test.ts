@@ -170,7 +170,7 @@ describe('HinchMart Cart Flow Architecture & API Contract Suite', () => {
       statusCode: 409,
       error: 'STORE_MISMATCH',
       message:
-        "Your cart contains items from 'HinchStore Hyderabad Central'. Switch store to add items from 'Steel Direct Bengaluru'?",
+        "Your cart contains items from 'HinchStore Hyderabad Central'. Switch store to add items from 'HinchStore Hyderabad Sanathnagar'?",
       currentStore: {
         id: 1,
         name: 'HinchStore Hyderabad Central',
@@ -178,8 +178,8 @@ describe('HinchMart Cart Flow Architecture & API Contract Suite', () => {
       },
       newStore: {
         id: 2,
-        name: 'Steel Direct Bengaluru',
-        slug: 'steel-direct-bengaluru',
+        name: 'HinchStore Hyderabad Sanathnagar',
+        slug: 'hinchstore-hyderabad-sanathnagar',
       },
     };
 
@@ -198,7 +198,7 @@ describe('HinchMart Cart Flow Architecture & API Contract Suite', () => {
     expect(state.isStoreMismatchOpen).toBe(true);
     expect(state.storeMismatchConflict).not.toBeNull();
     expect(state.storeMismatchConflict?.currentStore.name).toBe('HinchStore Hyderabad Central');
-    expect(state.storeMismatchConflict?.newStore.name).toBe('Steel Direct Bengaluru');
+    expect(state.storeMismatchConflict?.newStore.name).toBe('HinchStore Hyderabad Sanathnagar');
     expect(state.storeMismatchConflict?.pendingProductId).toBe(412);
     expect(state.storeMismatchConflict?.pendingQuantity).toBe(3);
   });
@@ -211,7 +211,7 @@ describe('HinchMart Cart Flow Architecture & API Contract Suite', () => {
       storeMismatchConflict: {
         message: 'Switch store',
         currentStore: { id: 1, name: 'HinchStore Hyderabad Central' },
-        newStore: { id: 2, name: 'Steel Direct Bengaluru', slug: 'steel-direct-bengaluru' },
+        newStore: { id: 2, name: 'HinchStore Hyderabad Sanathnagar', slug: 'hinchstore-hyderabad-sanathnagar' },
         pendingProductId: 412,
         pendingQuantity: 3,
       },
@@ -220,8 +220,8 @@ describe('HinchMart Cart Flow Architecture & API Contract Suite', () => {
     const switchedCart = {
       cartId: 45,
       storeId: 2,
-      storeName: 'Steel Direct Bengaluru',
-      storeSlug: 'steel-direct-bengaluru',
+      storeName: 'HinchStore Hyderabad Sanathnagar',
+      storeSlug: 'hinchstore-hyderabad-sanathnagar',
       items: [
         {
           cartItemId: 113,
@@ -251,7 +251,7 @@ describe('HinchMart Cart Flow Architecture & API Contract Suite', () => {
 
     expect(postSpy).toHaveBeenCalledWith('/cart/switch-store', {
       storeId: 2,
-      storeSlug: 'steel-direct-bengaluru',
+      storeSlug: 'hinchstore-hyderabad-sanathnagar',
       pendingProductId: 412,
       pendingQuantity: 3,
     });
@@ -259,7 +259,7 @@ describe('HinchMart Cart Flow Architecture & API Contract Suite', () => {
     const state = useCartStore.getState();
     expect(state.isStoreMismatchOpen).toBe(false);
     expect(state.storeMismatchConflict).toBeNull();
-    expect(state.cart.storeName).toBe('Steel Direct Bengaluru');
+    expect(state.cart.storeName).toBe('HinchStore Hyderabad Sanathnagar');
     expect(state.cart.grandTotal).toBe(3717);
   });
 

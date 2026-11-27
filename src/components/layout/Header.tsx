@@ -168,13 +168,13 @@ export const Header: React.FC = () => {
   return (
     <header className="sticky top-0 z-40 bg-white border-b border-industrial-200 shadow-subtle">
       {/* 0. Top Enterprise Business Bar */}
-      <div className="bg-gradient-to-r from-red-950 via-industrial-950 to-red-950 text-white text-xs py-1.5 border-b border-red-900/40">
+      <div className="bg-gradient-to-r from-[#0d1f30] via-[#1a2b4a] to-[#0d1f30] text-white text-xs py-1.5 border-b border-brand-500/20">
         <div className="max-w-[1720px] w-full mx-auto px-4 sm:px-8 lg:px-12 flex items-center justify-between">
           <div className="flex items-center gap-2 overflow-hidden text-[11px] sm:text-xs">
             <span className="font-extrabold text-brand-400 tracking-wide flex items-center gap-1.5">
               <Sparkles className="w-3.5 h-3.5 text-brand-400 animate-pulse" />
-              <span className="text-white font-black text-sm tracking-tight">hinchmart</span>
-              <span className="text-red-400 font-black italic">Business</span>
+              <span className="text-brand-400 font-black text-sm tracking-tight">hinchmart</span>
+              <span className="text-white font-black italic">Business</span>
             </span>
             <span className="text-industrial-600 hidden sm:inline">|</span>
             <span className="text-industrial-300 hidden md:inline truncate">
@@ -184,14 +184,14 @@ export const Header: React.FC = () => {
           <div className="flex items-center gap-2">
             <Link
               to="/estimations"
-              className="px-3 py-1 bg-red-600 hover:bg-red-500 text-white text-[11px] font-extrabold rounded-full transition-all shrink-0 shadow-sm flex items-center gap-1.5"
+              className="px-3 py-1 bg-brand-500 hover:bg-brand-400 text-white text-[11px] font-black rounded-full transition-all shrink-0 shadow-sm flex items-center gap-1.5"
             >
-              <Sparkles className="w-3 h-3 text-amber-300 animate-pulse" />
+              <Sparkles className="w-3 h-3 text-industrial-950 animate-pulse" />
               <span>AI Estimate & Quotation</span>
             </Link>
             <Link
               to="/account"
-              className="hidden sm:inline-block px-3 py-1 bg-white text-red-700 hover:bg-brand-50 text-[11px] font-extrabold rounded-full transition-all shrink-0 shadow-sm"
+              className="hidden sm:inline-block px-3 py-1 bg-white text-[#1a2b4a] hover:bg-brand-50 text-[11px] font-extrabold rounded-full transition-all shrink-0 shadow-sm"
             >
               Explore Business
             </Link>
@@ -205,9 +205,9 @@ export const Header: React.FC = () => {
         <div className="flex items-center gap-3 shrink-0">
           <Link to="/" className="flex items-center gap-2 group">
             <img
-              src="/logo.png"
+              src="/hinchmart-logo.png"
               alt="HINCHMART"
-              className="h-10 sm:h-12 w-auto object-contain group-hover:scale-102 transition-transform"
+              className="h-11 sm:h-12 md:h-14 w-auto object-contain group-hover:scale-102 transition-transform"
             />
           </Link>
 
@@ -217,11 +217,11 @@ export const Header: React.FC = () => {
             className="hidden md:flex flex-col text-left pl-3 border-l border-industrial-200 hover:opacity-80 transition-opacity cursor-pointer"
           >
             <div className="flex items-center gap-1 text-[10px] font-bold text-industrial-500 uppercase tracking-wide">
-              <MapPin className="w-3 h-3 text-red-600" />
+              <MapPin className="w-3 h-3 text-brand-600" />
               <span>Deliver to:</span>
             </div>
             <div className="flex items-center gap-1 text-xs font-black text-industrial-900">
-              <span className="text-red-700 underline underline-offset-2">{city} ({pincode})</span>
+              <span className="text-brand-700 underline underline-offset-2">{city} ({pincode})</span>
               <ChevronDown className="w-3 h-3 text-industrial-400" />
             </div>
           </button>
@@ -231,7 +231,7 @@ export const Header: React.FC = () => {
         <div className="flex-1 max-w-2xl hidden md:block relative" ref={searchContainerRef}>
           <form
             onSubmit={handleSearch}
-            className="flex items-center bg-white border-2 border-industrial-200 focus-within:border-red-600 rounded-xl overflow-hidden shadow-2xs transition-all"
+            className="flex items-center bg-white border-2 border-industrial-200 focus-within:border-brand-500 rounded-xl overflow-hidden shadow-2xs transition-all"
           >
             <input
               type="text"
@@ -247,7 +247,7 @@ export const Header: React.FC = () => {
             <button
               type="submit"
               aria-label="Search catalog"
-              className="px-5 py-2.5 bg-red-600 hover:bg-red-700 text-white flex items-center justify-center transition-colors shadow-sm cursor-pointer"
+              className="px-5 py-2.5 bg-brand-600 hover:bg-brand-500 text-white flex items-center justify-center transition-colors shadow-sm cursor-pointer"
             >
               <Search className="w-4 h-4" />
             </button>
@@ -278,7 +278,7 @@ export const Header: React.FC = () => {
               {suggestions.matchingBrands.length > 0 && (
                 <div className="p-2.5 bg-industrial-50/40">
                   <div className="text-[10px] font-bold uppercase tracking-wider text-industrial-400 px-2 mb-1 flex items-center gap-1">
-                    <Tag className="w-3 h-3 text-red-600" />
+                    <Tag className="w-3 h-3 text-brand-600" />
                     <span>Brands</span>
                   </div>
                   {suggestions.matchingBrands.map((brand, idx) => (
@@ -329,7 +329,7 @@ export const Header: React.FC = () => {
           {/* Track Order */}
           <Link
             to="/orders"
-            className="hidden lg:flex items-center gap-1.5 text-xs font-bold text-industrial-700 hover:text-red-600 transition-colors"
+            className="hidden lg:flex items-center gap-1.5 text-xs font-bold text-industrial-700 hover:text-brand-600 transition-colors"
           >
             <Truck className="w-4 h-4 text-industrial-500" />
             <span>Track Order</span>
@@ -624,12 +624,12 @@ export const Header: React.FC = () => {
           <button
             onClick={openCart}
             aria-label="Open Procurement Cart"
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-industrial-950 text-white hover:bg-industrial-800 transition-all font-bold text-xs shadow-sm cursor-pointer"
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#1a2b4a] text-white hover:bg-[#2a4f6e] transition-all font-bold text-xs shadow-sm cursor-pointer"
           >
             <ShoppingCart className="w-4 h-4 text-amber-400" />
             <span className="hidden sm:inline">Cart</span>
             {cart.items.length > 0 && (
-              <span className="w-5 h-5 bg-red-600 text-white text-[10px] font-black rounded-full flex items-center justify-center">
+              <span className="w-5 h-5 bg-brand-600 text-white text-[10px] font-black rounded-full flex items-center justify-center">
                 {cart.items.length}
               </span>
             )}
@@ -641,7 +641,7 @@ export const Header: React.FC = () => {
       <div className="md:hidden px-4 pb-2.5 pt-0.5 max-w-[1720px] mx-auto w-full">
         <form
           onSubmit={handleSearch}
-          className="flex items-center bg-industrial-50 border border-industrial-300 focus-within:border-red-600 focus-within:bg-white rounded-xl overflow-hidden shadow-2xs transition-all"
+          className="flex items-center bg-industrial-50 border border-industrial-300 focus-within:border-brand-600 focus-within:bg-white rounded-xl overflow-hidden shadow-2xs transition-all"
         >
           <input
             type="text"
@@ -653,7 +653,7 @@ export const Header: React.FC = () => {
           <button
             type="submit"
             aria-label="Search catalog"
-            className="px-3.5 py-2 bg-red-600 hover:bg-red-700 text-white flex items-center justify-center transition-colors cursor-pointer"
+            className="px-3.5 py-2 bg-brand-600 hover:bg-brand-500 text-white flex items-center justify-center transition-colors cursor-pointer"
           >
             <Search className="w-3.5 h-3.5" />
           </button>

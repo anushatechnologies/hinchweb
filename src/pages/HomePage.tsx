@@ -246,14 +246,14 @@ export const HomePage: React.FC = () => {
                     }`}
                   >
                     {activeSlide === idx && (
-                      <div className="absolute top-0 left-0 right-0 h-1 bg-red-600 shadow-sm animate-in fade-in" />
+                      <div className="absolute top-0 left-0 right-0 h-1 bg-brand-600 shadow-sm animate-in fade-in" />
                     )}
                     <div className="text-xs sm:text-sm font-extrabold tracking-tight truncate">
                       {item.title}
                     </div>
                     <div
                       className={`text-[11px] truncate ${
-                        activeSlide === idx ? 'text-red-600 font-bold' : 'text-industrial-500'
+                        activeSlide === idx ? 'text-brand-600 font-bold' : 'text-industrial-500'
                       }`}
                     >
                       {item.subtitle || 'Special B2B Pricing'}

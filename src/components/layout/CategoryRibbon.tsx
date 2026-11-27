@@ -108,8 +108,8 @@ export const CategoryRibbon: React.FC<CategoryRibbonProps> = ({ activeSlug, acti
                 <circle cx="24" cy="24" r="19" stroke="#1f2937" strokeWidth="2.5" strokeDasharray="3 3"/>
                 <path d="M12 24C12 17.3726 17.3726 12 24 12" stroke="#dc2626" strokeWidth="3" strokeLinecap="round"/>
                 <path d="M12 8V12H16" stroke="#dc2626" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
-                <text x="24" y="27" textAnchor="middle" fill="#dc2626" fontSize="12" fontWeight="900" fontFamily="sans-serif">24</text>
-                <text x="24" y="35" textAnchor="middle" fill="#1f2937" fontSize="7" fontWeight="800" fontFamily="sans-serif">HOURS</text>
+                <text x="24" y="27" textAnchor="middle" fill="#dc2626" fontSize="12" fontWeight="900" fontFamily="Montserrat, sans-serif">24</text>
+                <text x="24" y="35" textAnchor="middle" fill="#1f2937" fontSize="7" fontWeight="800" fontFamily="Montserrat, sans-serif">HOURS</text>
               </svg>
             </div>
             <span className={`text-[11px] sm:text-[12px] group-hover:text-[#dc2626] transition-colors leading-tight text-center mt-1.5 font-bold ${

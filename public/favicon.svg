@@ -1,5 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <rect width="64" height="64" rx="14" fill="#0F172A"/>
-  <path d="M16 18H24V30H40V18H48V46H40V34H24V46H16V18Z" fill="#EA580C"/>
-  <circle cx="48" cy="18" r="4" fill="#FB923C"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <!-- Navy rounded square -->
+  <rect width="128" height="128" rx="24" fill="#1a2b4a"/>
+  <!-- Bold clean H -->
+  <path d="M30 22 h20 v34 h28 V22 h20 v84 H78 V66 H50 v40 H30 Z" fill="#ffffff"/>
+  <!-- Green underline accent -->
+  <rect x="24" y="112" width="80" height="7" rx="3.5" fill="#2e7d32"/>
 </svg>

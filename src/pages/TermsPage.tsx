@@ -85,7 +85,7 @@ export const TermsPage: React.FC = () => {
               <p className="font-bold text-industrial-950">HinchMart Platform Desk</p>
               <p>Sirisampadha Arcade 1, 5th Floor, Gachibowli, Khajaguda, Hyderabad – 500008, Telangana, India</p>
               <p>Website: <a href="https://www.hinchmart.com/" target="_blank" rel="noreferrer" className="text-brand-600 font-bold hover:underline">https://www.hinchmart.com/</a></p>
-              <p>Email: <a href="mailto:hinchmart@gmail.com" className="text-brand-600 font-bold hover:underline">hinchmart@gmail.com</a></p>
+              <p>Email: <a href="mailto:info@hinchmart.com" className="text-brand-600 font-bold hover:underline">info@hinchmart.com</a></p>
             </div>
           </section>
         </div>

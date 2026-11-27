@@ -29,9 +29,9 @@ export function mapBackendCart(raw: any): Cart {
     ? raw.items.map((it: any) => {
         const unitPrice = Number(it.unitPrice ?? it.pricePerUnit ?? it.price ?? 0);
         const originalPrice = it.originalPrice ? Number(it.originalPrice) : undefined;
-        const qty = Number(it.quantity || 1);
+        const qty = Number(it.quantity ?? 1);
         const lineTotal = Number(it.lineTotal ?? it.totalPrice ?? unitPrice * qty);
-        const gstRate = Number(it.gstRate || 18);
+        const gstRate = Number(it.gstRate ?? 18);
         const lineGst = Number(it.lineGst ?? Math.round((lineTotal * gstRate) / 100));
 
         return {
@@ -56,8 +56,8 @@ export function mapBackendCart(raw: any): Cart {
           gstRate,
           hsnCode: it.hsnCode || '',
           imageUrl: it.imageUrl || it.product?.imageUrl || '',
-          moq: Number(it.moq || 1),
-          stock: Number(it.stockQty || it.stock || 1000),
+          moq: Number(it.moq ?? 1),
+          stock: Number(it.stockQty ?? it.stock ?? 1000),
           is24HourDelivery: Boolean(it.is24HourDelivery),
           deliveryCharge: Number(it.deliveryCharge || 0),
           seller: {

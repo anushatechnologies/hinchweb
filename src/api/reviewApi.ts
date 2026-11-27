@@ -43,11 +43,7 @@ export const reviewApi = {
     } catch (err) {
       console.warn(`Backend GET /reviews/product/${productId} warning:`, err);
     }
-    // Return any matching local reviews merged with empty
-    const local = getLocalReviews().filter(
-      (r) => String(r.productId) === String(productId)
-    );
-    return local;
+    return [];
   },
 
   /**
@@ -88,31 +84,8 @@ export const reviewApi = {
         return res.data;
       }
     } catch (err: any) {
-      console.warn('Backend POST /reviews fallback triggered:', err?.response?.data || err?.message);
-      
-      // If server error or offline, generate standard conformant response for UI continuity
-      const fallbackReview: ProductReview = {
-        id: Date.now(),
-        reviewId: Date.now(),
-        productId: Number(itemContext?.productId || 12),
-        productTitle: itemContext?.productTitle || 'Industrial Material',
-        customerId: activeUserId,
-        customerName: 'Verified Industrial Buyer',
-        orderId: itemContext?.orderId ? Number(itemContext.orderId) : 24,
-        orderItemId: input.orderItemId,
-        rating: input.rating,
-        title: input.title,
-        comment: input.comment,
-        status: 'APPROVED',
-        helpfulCount: 0,
-        verifiedPurchase: true,
-        imageUrls: input.imageUrls || [],
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-      };
-
-      saveLocalReview(fallbackReview);
-      return fallbackReview;
+      console.error('Backend POST /reviews error:', err?.response?.data || err?.message);
+      throw err;
     }
 
     throw new Error('Failed to submit review');

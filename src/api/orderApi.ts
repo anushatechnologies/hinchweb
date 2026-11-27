@@ -5,6 +5,7 @@ import type {
   PreviewCheckoutInput,
   PlaceOrderInput,
   OrderTracking,
+  DeliveryPinResponse,
   TaxInvoice,
   OrderCancellationInput,
   OrderCancellationResult,
@@ -130,9 +131,9 @@ export function mapBackendOrder(raw: any): Order {
     poNumber: raw.poNumber,
     customerId: raw.customerId,
     createdAt: raw.createdAt || new Date().toISOString(),
-    status: raw.status || 'ORDER_CONFIRMED',
+    status: raw.status || 'PLACED',
     paymentMethod: raw.paymentMethod || 'RAZORPAY',
-    paymentStatus: raw.paymentStatus || 'PAID',
+    paymentStatus: raw.paymentStatus || 'PENDING',
     items,
     subtotal: Number(raw.subtotal || 0),
     taxTotal: Number(raw.taxTotal || raw.gstTotal || 0),
@@ -295,7 +296,7 @@ export const orderApi = {
         },
         hinchmart: {
           platformName: 'HinchMart B2B Marketplace (HinchMart Technologies Pvt Ltd)',
-          gstin: '36AABCH9988C1Z4',
+          gstin: '36AEJPN7989Q1Z5',
           cin: 'U72900TG2024PTC188234',
           address: 'Sirisampadha Arcade 1, 5th Floor, Gachibowli, Khajaguda, Hyderabad - 500008, Telangana, India',
         },
@@ -393,6 +394,19 @@ export const orderApi = {
       return res.data;
     }
     throw new Error(res.data?.message || 'Mill Test Certificate not found');
+  },
+
+  // 4d. Delivery PIN — Uber/Rapido style 4-digit secure handover PIN
+  // Endpoint: GET /orders/{id}/delivery-pin
+  async getDeliveryPin(id: number | string): Promise<DeliveryPinResponse> {
+    const res = await apiClient.get(`/orders/${id}/delivery-pin`);
+    if (res.data?.success && res.data?.data) {
+      return res.data.data;
+    }
+    if (res.data?.deliveryPin) {
+      return res.data;
+    }
+    throw new Error(res.data?.message || 'Delivery PIN unavailable');
   },
 };
 

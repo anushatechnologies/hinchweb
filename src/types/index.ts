@@ -677,6 +677,35 @@ export interface WishlistItem {
   addedAt?: string;
 }
 
+// ── V41 Delivery Engine Types ──────────────────────────────────────────────
+
+/** 6 fleet categories ordered by capacity */
+export type VehicleCategory =
+  | 'TWO_WHEELER'    // 25 kg
+  | 'THREE_WHEELER'  // 500 kg
+  | 'FOUR_WHEELER'   // 850 kg
+  | 'PICKUP_8FT'     // 1,500 kg
+  | 'CANTER_14FT'    // 3,500 kg
+  | 'HEAVY_TRUCK';   // 10,000 kg
+
+export type ServiceType = 'STANDARD' | 'EXPRESS' | 'SCHEDULED';
+
+export interface VehicleCategoryInfo {
+  category: VehicleCategory;
+  label: string;
+  capacityKg: number;
+  icon: string;
+}
+
+export const VEHICLE_FLEET: VehicleCategoryInfo[] = [
+  { category: 'TWO_WHEELER',   label: '2-Wheeler',       capacityKg: 25,     icon: '🛵' },
+  { category: 'THREE_WHEELER', label: '3-Wheeler',       capacityKg: 500,    icon: '🛺' },
+  { category: 'FOUR_WHEELER',  label: '4-Wheeler',       capacityKg: 850,    icon: '🚐' },
+  { category: 'PICKUP_8FT',    label: 'Pickup 8ft',      capacityKg: 1500,   icon: '🚛' },
+  { category: 'CANTER_14FT',   label: 'Canter 14ft',     capacityKg: 3500,   icon: '🚚' },
+  { category: 'HEAVY_TRUCK',   label: 'Heavy Truck 10T', capacityKg: 10000,  icon: '🏗️' },
+];
+
 export interface CheckoutPreview {
   items?: CartItem[];
   subtotal: number;
@@ -692,18 +721,27 @@ export interface CheckoutPreview {
   totalGst?: number;
   freight?: number;
   freightCharge?: number;
+  freightGst?: number;         // 18% GST on freight
   deliveryTotal?: number;
   shippingTotal?: number;
   craneUnloadingCharge?: number;
   grandTotal: number;
   deliveryPincode?: string;
   isInterState?: boolean;
+  // V41 Delivery Engine fields
+  vehicleCategory?: VehicleCategory;
+  roadDistanceKm?: number;
+  totalWeightKg?: number;
+  canPlaceOrder?: boolean;        // false → load too heavy for all vehicles
+  splitOrderGuidance?: string;    // message when canPlaceOrder=false
+  serviceType?: ServiceType;
 }
 
 export interface CheckoutPreviewInput {
   addressId: number | string;
   deliverySlot?: string;
   requiresCraneUnloading?: boolean;
+  serviceType?: ServiceType;
 }
 
 export type PreviewCheckoutInput = CheckoutPreviewInput;
@@ -726,11 +764,13 @@ export type PaymentMethod =
 
 export interface PlaceOrderInput {
   addressId: number | string;
+  billingAddressId?: number | string;
   paymentMethod: string;
   deliverySlot?: string;
   deliveryInstructions?: string;
   poNumber?: string;
   requiresCraneUnloading?: boolean;
+  serviceType?: ServiceType;
 }
 
 export interface OrderItem {
@@ -767,10 +807,22 @@ export interface OrderTracking {
   currentStatus: string;
   carrierName?: string;
   vehicleNumber?: string;
+  vehicleCategory?: VehicleCategory;
+  driverName?: string;
   driverPhone?: string;
   currentLocation?: string;
   estimatedDelivery?: string;
   timeline?: OrderTrackingTimelineItem[];
+}
+
+/** Uber/Rapido style 4-digit delivery PIN for secure handover */
+export interface DeliveryPinResponse {
+  orderId: number | string;
+  orderNumber: string;
+  deliveryPin: string;           // 4-digit numeric PIN e.g. "4819"
+  expiresAt?: string;
+  status: string;
+  instructions?: string;
 }
 
 export interface Order {

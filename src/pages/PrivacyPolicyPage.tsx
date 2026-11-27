@@ -311,8 +311,8 @@ export const PrivacyPolicyPage: React.FC = () => {
                 <p>Hyderabad – 500008, Telangana, India</p>
                 <p className="pt-1 text-white">
                   Email:{' '}
-                  <a href="mailto:hinchmart@gmail.com" className="text-brand-400 font-bold hover:underline">
-                    hinchmart@gmail.com
+                  <a href="mailto:info@hinchmart.com" className="text-brand-400 font-bold hover:underline">
+                    info@hinchmart.com
                   </a>
                 </p>
                 <p className="text-white">

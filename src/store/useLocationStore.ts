@@ -24,15 +24,15 @@ interface LocationState {
 const PINCODE_MAP: Record<string, { city: string; state: string; isInterState: boolean }> = {
   '500081': { city: 'Hyderabad', state: 'Telangana', isInterState: false },
   '500034': { city: 'Hyderabad', state: 'Telangana', isInterState: false },
-  '560100': { city: 'Bengaluru', state: 'Karnataka', isInterState: true },
-  '560001': { city: 'Bengaluru', state: 'Karnataka', isInterState: true },
-  '400001': { city: 'Mumbai', state: 'Maharashtra', isInterState: true },
-  '400051': { city: 'Mumbai', state: 'Maharashtra', isInterState: true },
-  '110001': { city: 'New Delhi', state: 'Delhi', isInterState: true },
-  '110020': { city: 'New Delhi', state: 'Delhi', isInterState: true },
-  '600001': { city: 'Chennai', state: 'Tamil Nadu', isInterState: true },
-  '700001': { city: 'Kolkata', state: 'West Bengal', isInterState: true },
-  '380001': { city: 'Ahmedabad', state: 'Gujarat', isInterState: true },
+  '500018': { city: 'Hyderabad', state: 'Telangana', isInterState: false },
+  '500005': { city: 'Secunderabad', state: 'Telangana', isInterState: false },
+  '500090': { city: 'Hyderabad', state: 'Telangana', isInterState: false },
+  '501301': { city: 'Hyderabad', state: 'Telangana', isInterState: false },
+  '500072': { city: 'Hyderabad', state: 'Telangana', isInterState: false },
+  '500038': { city: 'Hyderabad', state: 'Telangana', isInterState: false },
+  '500032': { city: 'Hyderabad', state: 'Telangana', isInterState: false },
+  '500044': { city: 'Hyderabad', state: 'Telangana', isInterState: false },
+  '500016': { city: 'Hyderabad', state: 'Telangana', isInterState: false },
 };
 
 export const useLocationStore = create<LocationState>((set) => ({

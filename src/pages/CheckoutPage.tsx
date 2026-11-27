@@ -7,7 +7,8 @@ import { useToastStore } from '../store/useToastStore';
 import { orderApi } from '../api/orderApi';
 import { paymentApi } from '../api/paymentApi';
 import { locationApi } from '../api/locationApi';
-import type { PaymentMethod, Address, CheckoutPreview } from '../types';
+import type { PaymentMethod, Address, CheckoutPreview, ServiceType, VehicleCategory } from '../types';
+import { VEHICLE_FLEET } from '../types';
 import { formatINR } from '../utils/formatters';
 import confetti from 'canvas-confetti';
 import {
@@ -19,6 +20,10 @@ import {
   MapPin,
   Loader2,
   Banknote,
+  Truck,
+  Zap,
+  Clock,
+  AlertTriangle,
 } from 'lucide-react';
 
 export const CheckoutPage: React.FC = () => {
@@ -148,6 +153,82 @@ export const CheckoutPage: React.FC = () => {
     }
   }, [addresses, deliveryAddressId, billingAddressId]);
 
+  const [checkoutPreview, setCheckoutPreview] = useState<CheckoutPreview | null>(null);
+
+  // V41 Delivery Engine options
+  const [requiresCraneUnloading, setRequiresCraneUnloading] = useState(false);
+  const [serviceType, setServiceType] = useState<ServiceType>('STANDARD');
+  const [isPreviewLoading, setIsPreviewLoading] = useState(false);
+
+  const selectedDelivery = addresses.find((a) => a.id === deliveryAddressId) || addresses[0] || null;
+  const selectedBilling = addresses.find((a) => a.id === billingAddressId) || addresses[2] || addresses[0] || null;
+
+  // 11.1 Fetch Official Checkout Preview
+  useEffect(() => {
+    if (cart.items.length === 0) return;
+    const addrId =
+      selectedDelivery?.addressId ||
+      (selectedDelivery?.id && !isNaN(Number(selectedDelivery.id)) ? Number(selectedDelivery.id) : 1);
+    if (!addrId) return;
+
+    setIsPreviewLoading(true);
+    orderApi
+      .previewCheckout({
+        addressId: addrId,
+        deliverySlot: 'Morning (08:00 - 12:00)',
+        requiresCraneUnloading,
+        serviceType,
+      })
+      .then((preview) => {
+        if (preview && (preview.grandTotal || preview.subtotal)) {
+          setCheckoutPreview(preview);
+        }
+      })
+      .catch((err) => {
+        console.warn('Backend previewCheckout notice:', err);
+        setCheckoutPreview(null);
+      })
+      .finally(() => setIsPreviewLoading(false));
+  }, [selectedDelivery, requiresCraneUnloading, serviceType, cart.items.length]);
+
+  // Unified breakdown and total calculations for 100% mathematical accuracy
+  const displayTaxableValue = useMemo(() => {
+    if (checkoutPreview?.subtotal && Math.abs(checkoutPreview.subtotal - taxableValue) < 2) {
+      return checkoutPreview.subtotal;
+    }
+    return taxableValue;
+  }, [checkoutPreview, taxableValue]);
+
+  const displayTotalGst = useMemo(() => {
+    const previewGst = checkoutPreview?.totalGst ?? checkoutPreview?.gstTotal;
+    if (previewGst !== undefined && Math.abs(previewGst - totalGst) < 2) {
+      return previewGst;
+    }
+    return totalGst;
+  }, [checkoutPreview, totalGst]);
+
+  const displayFreight = useMemo(() => {
+    const previewFreight =
+      checkoutPreview?.freight ??
+      checkoutPreview?.freightCharge ??
+      checkoutPreview?.deliveryTotal ??
+      checkoutPreview?.shippingTotal;
+    if (previewFreight !== undefined) {
+      return previewFreight;
+    }
+    return estimatedFreight;
+  }, [checkoutPreview, estimatedFreight]);
+
+  const displayGrandTotal = useMemo(() => {
+    const freightGst = checkoutPreview?.freightGst ?? 0;
+    const crane = checkoutPreview?.craneUnloadingCharge ?? 0;
+    const calculatedSum = displayTaxableValue + displayTotalGst + displayFreight + freightGst + crane;
+    if (checkoutPreview?.grandTotal && checkoutPreview.grandTotal > 0) {
+      return checkoutPreview.grandTotal;
+    }
+    return calculatedSum;
+  }, [checkoutPreview, displayTaxableValue, displayTotalGst, displayFreight]);
+
   if (cart.items.length === 0) {
     return (
       <div className="max-w-4xl mx-auto px-4 py-16 text-center space-y-4">
@@ -194,71 +275,16 @@ export const CheckoutPage: React.FC = () => {
     }
   };
 
-  const [checkoutPreview, setCheckoutPreview] = useState<CheckoutPreview | null>(null);
-
-  const selectedDelivery = addresses.find((a) => a.id === deliveryAddressId) || addresses[0] || null;
-  const selectedBilling = addresses.find((a) => a.id === billingAddressId) || addresses[2] || addresses[0] || null;
-
-  // 11.1 Fetch Official Checkout Preview
-  useEffect(() => {
-    const addrId =
-      selectedDelivery?.addressId ||
-      (selectedDelivery?.id && !isNaN(Number(selectedDelivery.id)) ? Number(selectedDelivery.id) : 1);
-    if (!addrId) return;
-
-    orderApi
-      .previewCheckout({
-        addressId: addrId,
-        deliverySlot: 'Morning (08:00 - 12:00)',
-        requiresCraneUnloading: false,
-      })
-      .then((preview) => {
-        if (preview && (preview.grandTotal || preview.subtotal)) {
-          setCheckoutPreview(preview);
-        }
-      })
-      .catch((err) => {
-        console.warn('Backend previewCheckout notice:', err);
-      });
-  }, [selectedDelivery]);
-
-  // Unified breakdown and total calculations for 100% mathematical accuracy
-  const displayTaxableValue = useMemo(() => {
-    if (checkoutPreview?.subtotal && Math.abs(checkoutPreview.subtotal - taxableValue) < 2) {
-      return checkoutPreview.subtotal;
-    }
-    return taxableValue;
-  }, [checkoutPreview, taxableValue]);
-
-  const displayTotalGst = useMemo(() => {
-    const previewGst = checkoutPreview?.totalGst ?? checkoutPreview?.gstTotal;
-    if (previewGst !== undefined && Math.abs(previewGst - totalGst) < 2) {
-      return previewGst;
-    }
-    return totalGst;
-  }, [checkoutPreview, totalGst]);
-
-  const displayFreight = useMemo(() => {
-    const previewFreight =
-      checkoutPreview?.freight ??
-      checkoutPreview?.freightCharge ??
-      checkoutPreview?.deliveryTotal ??
-      checkoutPreview?.shippingTotal;
-    if (previewFreight !== undefined) {
-      return previewFreight;
-    }
-    return estimatedFreight;
-  }, [checkoutPreview, estimatedFreight]);
-
-  const displayGrandTotal = useMemo(() => {
-    const calculatedSum = displayTaxableValue + displayTotalGst + displayFreight;
-    if (checkoutPreview?.grandTotal && Math.abs(checkoutPreview.grandTotal - calculatedSum) <= 1) {
-      return checkoutPreview.grandTotal;
-    }
-    return calculatedSum;
-  }, [checkoutPreview, displayTaxableValue, displayTotalGst, displayFreight]);
-
   const handlePlaceOrder = async () => {
+    if (checkoutPreview?.canPlaceOrder === false) {
+      showToast(
+        'error',
+        checkoutPreview.splitOrderGuidance || 'Total load exceeds single-trip vehicle capacity. Please split into smaller orders.',
+        'Cannot Place Order'
+      );
+      return;
+    }
+
     if (!selectedDelivery && addresses.length === 0) {
       setIsAddingAddress(true);
       showToast('error', 'Please add a project site delivery address before placing order.', 'Address Required');
@@ -279,11 +305,15 @@ export const CheckoutPage: React.FC = () => {
 
       const newOrder = await orderApi.placeOrder({
         addressId,
+        billingAddressId:
+          selectedBilling?.addressId ||
+          (selectedBilling?.id && !isNaN(Number(selectedBilling.id)) ? Number(selectedBilling.id) : undefined),
         paymentMethod: (paymentMethod || 'COD').toUpperCase(),
         deliverySlot: 'Morning (08:00 - 12:00)',
         deliveryInstructions: 'Deliver to project site with vehicle access.',
         poNumber: `PO-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`,
-        requiresCraneUnloading: false,
+        requiresCraneUnloading,
+        serviceType,
       });
 
       // Online payment methods (Razorpay, UPI, Card)
@@ -347,9 +377,22 @@ export const CheckoutPage: React.FC = () => {
           const rzp = new (window as any).Razorpay(rzpOptions);
           rzp.open();
           return;
-        } catch (gatewayErr) {
-          console.warn('Gateway initiation fallback to PO flow:', gatewayErr);
+        } catch (gatewayErr: any) {
+          console.error('Gateway initiation error:', gatewayErr);
+          setIsProcessing(false);
+          showToast(
+            'error',
+            gatewayErr?.message || 'Failed to initialize Razorpay payment gateway. Please try again or select COD.',
+            'Payment Gateway Error'
+          );
+          return;
         }
+      }
+
+      if (isOnline) {
+        setIsProcessing(false);
+        showToast('error', 'Online payment gateway is unavailable. Please refresh or select Cash on Delivery.', 'Gateway Unavailable');
+        return;
       }
 
       // Offline / Bank Transfer / Credit Terms Flow
@@ -549,11 +592,133 @@ export const CheckoutPage: React.FC = () => {
             )}
           </div>
 
-          {/* Step 3: Payment Options */}
+          {/* Step 3: V41 Delivery Options */}
           <div className="bg-white rounded-3xl border border-industrial-200 p-6 shadow-card space-y-4">
             <div className="flex items-center gap-3 pb-3 border-b border-industrial-100">
               <div className="w-8 h-8 rounded-xl bg-brand-600 text-white flex items-center justify-center font-bold text-xs">
                 3
+              </div>
+              <div>
+                <h3 className="font-bold text-sm text-industrial-950">Delivery & Logistics Options</h3>
+                <p className="text-[11px] text-industrial-500">
+                  V41 dynamic fleet sizing, road distance & crane unloading
+                </p>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <label className="font-bold text-xs text-industrial-800">Service Type</label>
+              <div className="grid grid-cols-3 gap-2">
+                {(['STANDARD', 'EXPRESS', 'SCHEDULED'] as ServiceType[]).map((st) => (
+                  <button
+                    key={st}
+                    type="button"
+                    onClick={() => setServiceType(st)}
+                    className={`p-3 rounded-xl border text-xs font-bold text-center transition-all cursor-pointer ${
+                      serviceType === st
+                        ? 'border-brand-500 bg-brand-50 text-brand-700 ring-2 ring-brand-500/20'
+                        : 'border-industrial-200 text-industrial-600 hover:border-industrial-300'
+                    }`}
+                  >
+                    <div className="flex items-center justify-center gap-1.5">
+                      {st === 'STANDARD' && <Truck className="w-3.5 h-3.5" />}
+                      {st === 'EXPRESS' && <Zap className="w-3.5 h-3.5" />}
+                      {st === 'SCHEDULED' && <Clock className="w-3.5 h-3.5" />}
+                      <span>{st.charAt(0) + st.slice(1).toLowerCase()}</span>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between p-3 rounded-xl bg-industrial-50 border border-industrial-200">
+              <div>
+                <div className="font-bold text-xs text-industrial-900">Crane Unloading Required</div>
+                <p className="text-[10px] text-industrial-500 mt-0.5">
+                  Heavy structural materials requiring crane unloading at site
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setRequiresCraneUnloading(!requiresCraneUnloading)}
+                aria-label="Toggle crane unloading"
+                className={`w-11 h-6 rounded-full transition-all relative cursor-pointer ${
+                  requiresCraneUnloading ? 'bg-brand-600' : 'bg-industrial-300'
+                }`}
+              >
+                <div
+                  className={`w-5 h-5 bg-white rounded-full shadow absolute top-0.5 transition-transform ${
+                    requiresCraneUnloading ? 'translate-x-5' : 'translate-x-0.5'
+                  }`}
+                />
+              </button>
+            </div>
+
+            {isPreviewLoading && (
+              <div className="flex items-center gap-2 text-xs text-industrial-500 p-3">
+                <Loader2 className="w-4 h-4 animate-spin" />
+                <span>Calculating live V41 delivery quote...</span>
+              </div>
+            )}
+
+            {checkoutPreview && !isPreviewLoading && (
+              <div className="space-y-2 p-3 rounded-xl bg-emerald-50 border border-emerald-200">
+                {checkoutPreview.vehicleCategory && (
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="text-industrial-600 flex items-center gap-1.5">
+                      <Truck className="w-3.5 h-3.5" /> Assigned Fleet Vehicle:
+                    </span>
+                    <span className="font-bold text-industrial-900 px-2 py-0.5 bg-white rounded-lg border border-industrial-200">
+                      {checkoutPreview.vehicleCategory.replace(/_/g, ' ')}
+                    </span>
+                  </div>
+                )}
+                {checkoutPreview.roadDistanceKm !== undefined && (
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="text-industrial-600">Road Distance:</span>
+                    <span className="font-bold text-industrial-900">{checkoutPreview.roadDistanceKm.toFixed(1)} km</span>
+                  </div>
+                )}
+                {checkoutPreview.totalWeightKg !== undefined && (
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="text-industrial-600">Total Load Weight:</span>
+                    <span className="font-bold text-industrial-900">{checkoutPreview.totalWeightKg.toFixed(1)} kg</span>
+                  </div>
+                )}
+                {checkoutPreview.freightGst !== undefined && checkoutPreview.freightGst > 0 && (
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="text-industrial-600">Freight GST (18%):</span>
+                    <span className="font-bold text-industrial-900">{formatINR(checkoutPreview.freightGst)}</span>
+                  </div>
+                )}
+                {checkoutPreview.craneUnloadingCharge !== undefined && checkoutPreview.craneUnloadingCharge > 0 && (
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="text-industrial-600">Crane Unloading Fee:</span>
+                    <span className="font-bold text-industrial-900">{formatINR(checkoutPreview.craneUnloadingCharge)}</span>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {checkoutPreview && checkoutPreview.canPlaceOrder === false && (
+              <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-800 flex items-start gap-2">
+                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                <div>
+                  <div className="font-bold">Load Exceeds Single-Trip Vehicle Capacity</div>
+                  <p className="mt-0.5">
+                    {checkoutPreview.splitOrderGuidance ||
+                      'Total load exceeds maximum vehicle capacity. Please split into smaller orders.'}
+                  </p>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Step 4: Payment Options */}
+          <div className="bg-white rounded-3xl border border-industrial-200 p-6 shadow-card space-y-4">
+            <div className="flex items-center gap-3 pb-3 border-b border-industrial-100">
+              <div className="w-8 h-8 rounded-xl bg-brand-600 text-white flex items-center justify-center font-bold text-xs">
+                4
               </div>
               <div>
                 <h3 className="font-bold text-sm text-industrial-950">Payment Method</h3>
@@ -564,10 +729,46 @@ export const CheckoutPage: React.FC = () => {
             </div>
 
             <div className="space-y-3">
-              {/* Option: Cash on Delivery (COD) */}
+              {/* Option 1: Online Payment (Razorpay) */}
+              <div
+                onClick={() => setPaymentMethod('RAZORPAY')}
+                className={`p-4 rounded-2xl border cursor-pointer transition-all ${
+                  paymentMethod === 'RAZORPAY'
+                    ? 'border-brand-500 bg-brand-50/60 ring-2 ring-brand-500/20'
+                    : 'border-industrial-200 hover:border-industrial-300 bg-white'
+                }`}
+              >
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-[#1a2b4a] text-white flex items-center justify-center shrink-0 shadow-sm">
+                      <Lock className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="font-bold text-xs text-industrial-950">
+                          Online Payment (UPI / Card / NetBanking)
+                        </span>
+                        <span className="px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 text-[10px] font-extrabold uppercase">
+                          Razorpay
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-industrial-600 mt-0.5">
+                        Instant confirmation via UPI, Corporate Card, or NetBanking
+                      </p>
+                    </div>
+                  </div>
+                  {paymentMethod === 'RAZORPAY' && <CheckCircle2 className="w-5 h-5 text-brand-600 shrink-0" />}
+                </div>
+              </div>
+
+              {/* Option 2: Cash on Delivery (COD) */}
               <div
                 onClick={() => setPaymentMethod('COD')}
-                className="p-4 rounded-2xl border cursor-pointer transition-all border-brand-500 bg-brand-50/60 ring-2 ring-brand-500/20"
+                className={`p-4 rounded-2xl border cursor-pointer transition-all ${
+                  paymentMethod === 'COD'
+                    ? 'border-brand-500 bg-brand-50/60 ring-2 ring-brand-500/20'
+                    : 'border-industrial-200 hover:border-industrial-300 bg-white'
+                }`}
               >
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
@@ -588,7 +789,7 @@ export const CheckoutPage: React.FC = () => {
                       </p>
                     </div>
                   </div>
-                  <CheckCircle2 className="w-5 h-5 text-brand-600 shrink-0" />
+                  {paymentMethod === 'COD' && <CheckCircle2 className="w-5 h-5 text-brand-600 shrink-0" />}
                 </div>
               </div>
             </div>
@@ -681,7 +882,7 @@ export const CheckoutPage: React.FC = () => {
             <button
               type="button"
               onClick={handlePlaceOrder}
-              disabled={isProcessing}
+              disabled={isProcessing || checkoutPreview?.canPlaceOrder === false}
               className="w-full py-4 bg-brand-600 hover:bg-brand-500 disabled:opacity-50 text-white rounded-xl font-bold text-sm shadow-xl shadow-brand-600/25 flex items-center justify-center gap-2 transition-all active:scale-98 cursor-pointer"
             >
               {isProcessing ? (

@@ -13,9 +13,9 @@ interface TaxInvoiceModalProps {
 
 export const TaxInvoiceModal: React.FC<TaxInvoiceModalProps> = ({ invoice, isOpen, onClose }) => {
   const { user } = useAuthStore();
-  if (!isOpen || !invoice) return null;
-
   const [isDownloading, setIsDownloading] = React.useState(false);
+
+  if (!isOpen || !invoice) return null;
 
   const handlePrint = () => {
     window.print();
@@ -56,7 +56,7 @@ export const TaxInvoiceModal: React.FC<TaxInvoiceModalProps> = ({ invoice, isOpe
 
   const hinchmart = invoice.hinchmart || {
     platformName: 'HinchMart B2B Marketplace (HinchMart Technologies Pvt Ltd)',
-    gstin: '36AABCH9988C1Z4',
+    gstin: '36AEJPN7989Q1Z5',
     cin: 'U72900TG2024PTC188234',
     address: 'Sirisampadha Arcade 1, 5th Floor, Gachibowli, Khajaguda, Hyderabad – 500008, Telangana, India',
   };

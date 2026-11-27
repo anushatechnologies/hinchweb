@@ -5,11 +5,11 @@ import { MapPin, X, Check, Building2, Truck, Navigation, Loader2 } from 'lucide-
 
 const POPULAR_LOCATIONS = [
   { pin: '500081', city: 'Hyderabad', state: 'Telangana', hub: 'Hitec Industrial Corridor' },
-  { pin: '560100', city: 'Bengaluru', state: 'Karnataka', hub: 'Electronic City Mega Hub' },
-  { pin: '400051', city: 'Mumbai', state: 'Maharashtra', hub: 'BKC / Bhiwandi Freight Depot' },
-  { pin: '110020', city: 'New Delhi', state: 'Delhi', hub: 'Okhla Industrial Yard' },
-  { pin: '600001', city: 'Chennai', state: 'Tamil Nadu', hub: 'Sriperumbudur Hub' },
-  { pin: '380001', city: 'Ahmedabad', state: 'Gujarat', hub: 'Sanand Industrial Estate' },
+  { pin: '500034', city: 'Hyderabad', state: 'Telangana', hub: 'Sanathnagar Steel Depot' },
+  { pin: '500018', city: 'Hyderabad', state: 'Telangana', hub: 'Cherlapally Logistics Hub' },
+  { pin: '500005', city: 'Hyderabad', state: 'Telangana', hub: 'Secunderabad Industrial Yard' },
+  { pin: '501301', city: 'Hyderabad', state: 'Telangana', hub: 'Patancheru Cement Corridor' },
+  { pin: '500090', city: 'Hyderabad', state: 'Telangana', hub: 'Uppal Construction Hub' },
 ];
 
 export const PincodeModal: React.FC = () => {

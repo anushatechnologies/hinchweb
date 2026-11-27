@@ -63,7 +63,7 @@ export const CategoryLandingPage: React.FC = () => {
           productApi.getProducts({
             categoryId: cat.categoryId,
             category: cat.name,
-            limit: 100,
+            limit: 500,
           }),
         ]);
 
@@ -81,14 +81,15 @@ export const CategoryLandingPage: React.FC = () => {
         // If subcategories were not returned directly by backend, derive any mentioned in products
         const uniqueSubNames = new Set(allSubs.map((s) => s.name.toLowerCase()));
         catProducts.forEach((p) => {
-          if (p.subcategory && !uniqueSubNames.has(p.subcategory.toLowerCase())) {
-            uniqueSubNames.add(p.subcategory.toLowerCase());
+          const sName = p.subcategoryName || p.subcategory;
+          if (sName && !uniqueSubNames.has(sName.toLowerCase())) {
+            uniqueSubNames.add(sName.toLowerCase());
             allSubs.push({
-              id: `sub_${p.subcategory}`,
+              id: `sub_${sName}`,
               subcategoryId: typeof p.subcategoryId === 'number' ? p.subcategoryId : 0,
               categoryId: cat.categoryId,
-              name: p.subcategory,
-              slug: p.subcategory.toLowerCase().replace(/\s+/g, '-'),
+              name: sName,
+              slug: sName.toLowerCase().replace(/\s+/g, '-'),
               active: true,
               sortOrder: 1,
               productCount: 1,
@@ -110,11 +111,19 @@ export const CategoryLandingPage: React.FC = () => {
     if (!category) return [];
 
     return subcategories.map((sub) => {
-      const subProds = products.filter(
-        (p) =>
-          (p.subcategory && p.subcategory.toLowerCase() === sub.name.toLowerCase()) ||
-          (p.subcategoryId && sub.subcategoryId && p.subcategoryId === sub.subcategoryId)
-      );
+      const subId = Number(sub.subcategoryId || sub.id || 0);
+      const subName = (sub.name || '').toLowerCase().trim();
+      const subSlug = (sub.slug || '').toLowerCase().trim();
+
+      const subProds = products.filter((p) => {
+        const pSubId = Number(p.subcategoryId || 0);
+        if (subId > 0 && pSubId > 0 && pSubId === subId) return true;
+        const pSubName = (p.subcategoryName || p.subcategory || '').toLowerCase().trim();
+        if (subName && pSubName && (pSubName === subName || pSubName.includes(subName) || subName.includes(pSubName))) return true;
+        const pSubSlug = pSubName.replace(/\s+/g, '-');
+        if (subSlug && (pSubSlug === subSlug || pSubSlug.includes(subSlug))) return true;
+        return false;
+      });
 
       // Extract unique brands for this subcategory
       const brandMap = new Map<string, number>();
@@ -240,7 +249,21 @@ export const CategoryLandingPage: React.FC = () => {
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
               {subcategories.map((sub) => {
                 const subImage = sub.imageUrl && sub.imageUrl.trim() !== '' ? sub.imageUrl : getCategoryImageUrl({ name: sub.name });
-                const count = sub.productCount || products.filter((p) => p.subcategory?.toLowerCase() === sub.name.toLowerCase()).length;
+                const subId = Number(sub.subcategoryId || sub.id || 0);
+                const subName = (sub.name || '').toLowerCase().trim();
+                const subSlug = (sub.slug || '').toLowerCase().trim();
+
+                const matchingCount = products.filter((p) => {
+                  const pSubId = Number(p.subcategoryId || 0);
+                  if (subId > 0 && pSubId > 0 && pSubId === subId) return true;
+                  const pSubName = (p.subcategoryName || p.subcategory || '').toLowerCase().trim();
+                  if (subName && pSubName && (pSubName === subName || pSubName.includes(subName) || subName.includes(pSubName))) return true;
+                  const pSubSlug = pSubName.replace(/\s+/g, '-');
+                  if (subSlug && (pSubSlug === subSlug || pSubSlug.includes(subSlug))) return true;
+                  return false;
+                }).length;
+
+                const count = matchingCount > 0 ? matchingCount : Number(sub.productCount || 0);
 
                 return (
                   <Link
@@ -261,7 +284,7 @@ export const CategoryLandingPage: React.FC = () => {
 
                     <div className="space-y-0.5 w-full">
                       <div className="text-[11px] font-bold text-industrial-400">
-                        {count > 0 ? `${count} Products` : 'Browse SKUs'}
+                        {count === 1 ? '1 Product' : count > 0 ? `${count} Products` : 'Browse SKUs'}
                       </div>
                       <h3 className="font-extrabold text-xs sm:text-sm text-industrial-900 group-hover:text-brand-600 transition-colors line-clamp-2 leading-tight">
                         {sub.name}

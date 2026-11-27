@@ -60,36 +60,7 @@ export const couponApi = {
       }
     }
 
-    // Default evaluated coupons based on provided cart subtotal
-    const subtotal = Number(cartTotal || 0);
-    return [
-      {
-        code: 'SAVE10',
-        title: '10% Bulk Order Savings',
-        description: 'Get 10% off up to ₹2,000 on orders above ₹10,000',
-        discountType: 'PERCENTAGE',
-        discountValue: 10.0,
-        minOrderAmount: 10000.0,
-        maxDiscountAmount: 2000.0,
-        expiryDate: '2026-12-31T23:59:59',
-        isApplicable: subtotal >= 10000,
-        estimatedDiscount: subtotal >= 10000 ? Math.min(subtotal * 0.1, 2000) : 0,
-        shortfallAmount: subtotal >= 10000 ? 0 : Math.max(0, 10000 - subtotal),
-      },
-      {
-        code: 'MEGA5000',
-        title: 'Flat ₹5000 Off',
-        description: 'Flat ₹5,000 off on orders above ₹50,000',
-        discountType: 'FIXED_AMOUNT',
-        discountValue: 5000.0,
-        minOrderAmount: 50000.0,
-        maxDiscountAmount: 5000.0,
-        expiryDate: '2026-12-31T23:59:59',
-        isApplicable: subtotal >= 50000,
-        estimatedDiscount: subtotal >= 50000 ? 5000 : 0,
-        shortfallAmount: subtotal >= 50000 ? 0 : Math.max(0, 50000 - subtotal),
-      },
-    ];
+    return [];
   },
 
   /**
@@ -131,36 +102,7 @@ export const couponApi = {
       }
     }
 
-    return [
-      {
-        discountId: 1,
-        sellerId: 4,
-        code: 'STEEL10',
-        description: '10% off on all TMT Steel bars',
-        discountType: 'PERCENTAGE',
-        discountValue: 10.0,
-        minimumOrderAmount: 50000.0,
-        maxDiscountAmount: 10000.0,
-        startDate: '2026-10-01',
-        endDate: '2026-10-31',
-        status: 'APPROVED',
-        active: true,
-      },
-      {
-        discountId: 2,
-        sellerId: 1,
-        code: 'BUILD5',
-        description: 'Flat ₹5,000 off on bulk cement orders above ₹1,00,000',
-        discountType: 'FLAT',
-        discountValue: 5000.0,
-        minimumOrderAmount: 100000.0,
-        maxDiscountAmount: 5000.0,
-        startDate: '2026-10-01',
-        endDate: '2026-11-15',
-        status: 'APPROVED',
-        active: true,
-      },
-    ];
+    return [];
   },
 
   /**

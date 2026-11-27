@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { orderApi } from '../api/orderApi';
 import { invoiceApi, mapBackendInvoice } from '../api/invoiceApi';
-import type { Order, TaxInvoice, Seller, OrderItem, MillTestCertificate, OrderTracking } from '../types';
+import type { Order, TaxInvoice, Seller, OrderItem, MillTestCertificate, OrderTracking, DeliveryPinResponse } from '../types';
 import { TaxInvoiceModal } from '../components/common/TaxInvoiceModal';
 import { useChatStore } from '../store/useChatStore';
 import { useToastStore } from '../store/useToastStore';
@@ -45,6 +45,10 @@ export const OrdersPage: React.FC = () => {
   const [trackingModalData, setTrackingModalData] = useState<OrderTracking | null>(null);
   const [isTrackingLoading, setIsTrackingLoading] = useState(false);
 
+  // Delivery PIN modal state
+  const [deliveryPinData, setDeliveryPinData] = useState<DeliveryPinResponse | null>(null);
+  const [isPinLoading, setIsPinLoading] = useState(false);
+
   // Return / Dispute modal state
   const [returnModalOrder, setReturnModalOrder] = useState<Order | null>(null);
   const [returnReason, setReturnReason] = useState('Material Quality / Specification Deviation');
@@ -83,6 +87,19 @@ export const OrdersPage: React.FC = () => {
 
   const handleSelectOrder = async (order: Order) => {
     setSelectedOrder(order);
+  };
+
+  const handleShowDeliveryPin = async (order: Order) => {
+    setIsPinLoading(true);
+    try {
+      const data = await orderApi.getDeliveryPin(order.id);
+      setDeliveryPinData(data);
+    } catch (err) {
+      console.error(err);
+      showToast('error', 'Could not fetch delivery PIN', 'Error');
+    } finally {
+      setIsPinLoading(false);
+    }
   };
 
   const handleOpenInvoice = async (order: Order) => {
@@ -460,6 +477,17 @@ export const OrdersPage: React.FC = () => {
                       <Truck className="w-3.5 h-3.5 text-brand-400" />
                       <span>{isTrackingLoading ? 'Tracking...' : 'Live Track'}</span>
                     </button>
+                    {['IN_TRANSIT', 'OUT_FOR_DELIVERY', 'DELIVERED'].includes(String(selectedOrder.status).toUpperCase()) && (
+                      <button
+                        type="button"
+                        onClick={() => handleShowDeliveryPin(selectedOrder)}
+                        disabled={isPinLoading}
+                        className="px-3.5 py-2 bg-[#1a2b4a] hover:bg-[#243b66] text-white rounded-xl text-xs font-bold shadow-sm flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-50"
+                        title="View 4-digit Delivery Handover PIN"
+                      >
+                        <span>🔑 {isPinLoading ? 'Loading PIN...' : 'Delivery PIN'}</span>
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => handleOpenInvoice(selectedOrder)}
@@ -742,7 +770,18 @@ export const OrdersPage: React.FC = () => {
                 <div>
                   <span className="text-[10px] text-industrial-500 uppercase font-bold block">Trailer / Vehicle No</span>
                   <span className="font-mono font-bold text-industrial-900">{trackingModalData.vehicleNumber || 'TS 09 UA 8841'}</span>
+                  {trackingModalData.vehicleCategory && (
+                    <span className="text-[10px] text-industrial-500 block mt-0.5">
+                      Type: {String(trackingModalData.vehicleCategory).replace(/_/g, ' ')}
+                    </span>
+                  )}
                 </div>
+                {trackingModalData.driverName && (
+                  <div>
+                    <span className="text-[10px] text-industrial-500 uppercase font-bold block">Driver Name</span>
+                    <span className="font-bold text-industrial-900">{trackingModalData.driverName}</span>
+                  </div>
+                )}
                 {trackingModalData.driverPhone && (
                   <div>
                     <span className="text-[10px] text-industrial-500 uppercase font-bold block">Fleet Driver Contact</span>
@@ -804,6 +843,51 @@ export const OrdersPage: React.FC = () => {
         </div>
       )}
 
+      {/* Delivery PIN Modal � Uber/Rapido style 4-digit handover PIN */}
+      {deliveryPinData && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4 animate-in fade-in">
+          <div className="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-[#b8cce0] text-center space-y-5">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <div className="w-10 h-10 rounded-2xl bg-[#e8f5e9] text-brand-600 flex items-center justify-center">
+                  <Lock className="w-5 h-5" />
+                </div>
+                <div className="text-left">
+                  <h3 className="font-black text-base text-[#1a2b4a]">Delivery PIN</h3>
+                  <p className="text-[10px] text-[#3a6a8a] font-mono">PO #{deliveryPinData.orderNumber}</p>
+                </div>
+              </div>
+              <button onClick={() => setDeliveryPinData(null)} className="p-2 rounded-xl text-[#5a8aaa] hover:bg-[#f0f4f8] cursor-pointer">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-6 rounded-2xl bg-[#1a2b4a] text-center space-y-2">
+              <div className="text-[11px] font-bold text-[#8aaec8] uppercase tracking-widest">Your 4-Digit Site PIN</div>
+              <div className="flex items-center justify-center gap-3">
+                {deliveryPinData.deliveryPin.split('').map((digit, i) => (
+                  <div key={i} className="w-14 h-16 rounded-xl bg-white/10 border-2 border-brand-500 flex items-center justify-center">
+                    <span className="text-3xl font-black text-white font-mono">{digit}</span>
+                  </div>
+                ))}
+              </div>
+              <div className="text-[10px] text-[#8aaec8] mt-1">Valid until goods are handed over</div>
+            </div>
+
+            <div className="p-3 rounded-xl bg-[#e8f5e9] border border-[#a5d6a7] text-[11px] text-[#1b5e20] text-left space-y-1">
+              <p className="font-bold">?? How to use:</p>
+              <p>{deliveryPinData.instructions || 'Show this PIN to the HinchExpress driver only after inspecting materials at your site. The driver will enter this PIN to complete delivery.'}</p>
+            </div>
+
+            <button
+              onClick={() => setDeliveryPinData(null)}
+              className="w-full py-3 bg-[#1a2b4a] hover:bg-[#2a4f6e] text-white rounded-xl font-bold text-sm transition-all cursor-pointer"
+            >
+              Close
+            </button>
+          </div>
+        </div>
+      )}
       {/* Return / Quality Dispute Modal */}
       {returnModalOrder && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-in fade-in">

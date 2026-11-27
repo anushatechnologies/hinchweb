@@ -80,7 +80,7 @@ export const QuotationModal: React.FC<QuotationModalProps> = ({
           <div className="flex justify-between items-start pb-6 border-b border-industrial-200">
             <div>
               <div className="flex items-center gap-2 mb-1">
-                <span className="text-2xl font-black tracking-tight text-industrial-950">hinchmart</span>
+                <img src="/logo.png" alt="HINCHMART" className="h-9 w-auto object-contain" />
                 <span className="text-brand-600 font-extrabold text-xs px-2 py-0.5 bg-brand-50 rounded-md border border-brand-200">
                   ENTERPRISE B2B
                 </span>

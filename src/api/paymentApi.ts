@@ -110,9 +110,9 @@ export const paymentApi = {
    */
   async verifyPayment(payload: PaymentVerifyRequest): Promise<PaymentStatusResponse> {
     const requestBody: Record<string, any> = {
-      razorpayOrderId: payload.razorpayOrderId || payload.gatewayOrderId || '',
-      razorpayPaymentId: payload.razorpayPaymentId || payload.gatewayPaymentId || '',
-      razorpaySignature: payload.razorpaySignature || payload.gatewaySignature || '',
+      razorpay_order_id: payload.razorpayOrderId || payload.gatewayOrderId || '',
+      razorpay_payment_id: payload.razorpayPaymentId || payload.gatewayPaymentId || '',
+      razorpay_signature: payload.razorpaySignature || payload.gatewaySignature || '',
     };
 
     if (payload.orderId) {

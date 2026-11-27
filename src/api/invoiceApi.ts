@@ -52,7 +52,7 @@ export function mapBackendInvoice(raw: any): TaxInvoice {
     },
     hinchmart: {
       platformName: 'HinchMart B2B Marketplace (HinchMart Technologies Pvt Ltd)',
-      gstin: '36AABCH9988C1Z4',
+      gstin: '36AEJPN7989Q1Z5',
       cin: 'U72900TG2024PTC188234',
       address: 'Sirisampadha Arcade 1, 5th Floor, Gachibowli, Khajaguda, Hyderabad � 500008, Telangana, India',
     },
@@ -136,10 +136,10 @@ export const invoiceApi = {
 
   /**
    * 3b. Download Invoice PDF
-   * Endpoint: GET /invoices/{orderId}/download-pdf
+   * Endpoint: GET /orders/{orderId}/invoice/pdf
    */
   async downloadInvoicePdf(orderId: number | string, customFilename?: string): Promise<Blob> {
-    const res = await apiClient.get(`/invoices/${orderId}/download-pdf`, {
+    const res = await apiClient.get(`/orders/${orderId}/invoice/pdf`, {
       responseType: 'blob',
     });
 

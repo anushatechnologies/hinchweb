@@ -161,10 +161,10 @@ export const DriverOnboardingPage: React.FC = () => {
                   >
                     <option>Hyderabad</option>
                     <option>Secunderabad</option>
-                    <option>Bengaluru</option>
-                    <option>Chennai</option>
-                    <option>Warangal</option>
-                    <option>Vijayawada</option>
+                    <option>Shamshabad</option>
+                    <option>Medchal</option>
+                    <option>Kompally</option>
+                    <option>Miyapur</option>
                   </select>
                 </div>
 
