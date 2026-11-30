@@ -58,7 +58,7 @@ export const reviewApi = {
   async submitReview(
     input: CreateReviewRequest,
     customerId?: number,
-    itemContext?: {
+    _itemContext?: {
       productId?: number | string;
       productTitle?: string;
       orderId?: number | string;

@@ -7,8 +7,7 @@ import { useToastStore } from '../store/useToastStore';
 import { orderApi } from '../api/orderApi';
 import { paymentApi } from '../api/paymentApi';
 import { locationApi } from '../api/locationApi';
-import type { PaymentMethod, Address, CheckoutPreview, ServiceType, VehicleCategory } from '../types';
-import { VEHICLE_FLEET } from '../types';
+import type { PaymentMethod, Address, CheckoutPreview, ServiceType } from '../types';
 import { formatINR } from '../utils/formatters';
 import confetti from 'canvas-confetti';
 import {
