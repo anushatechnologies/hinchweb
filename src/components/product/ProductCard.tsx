@@ -1,17 +1,20 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Link } from 'react-router-dom';
 import type { Product } from '../../types';
+
 import { useVariantModalStore } from '../../store/useVariantModalStore';
 import { useRFQModalStore } from '../../store/useRFQModalStore';
+
 import { formatINR } from '../../utils/formatters';
 import { calculateBulkPrice } from '../../utils/tax';
+
 import {
   Star,
   ShieldCheck,
-  Plus,
-  Minus,
   ShoppingCart,
   FileText,
+  Heart,
+  ChevronRight,
 } from 'lucide-react';
 
 interface ProductCardProps {
@@ -22,162 +25,261 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
   const { openVariantModal } = useVariantModalStore();
   const { openRFQModal } = useRFQModalStore();
 
-  const [quantity, setQuantity] = useState<number>(1);
+  // Calculate displayed price using default quantity of 1.
+  const pricing = calculateBulkPrice(product, 1);
 
-  const pricing = calculateBulkPrice(product, quantity);
+  const hasDiscount =
+    pricing.savings > 0 && pricing.discountPercent > 0;
+
+  const imageUrl = product.images?.[0];
+
+  // ==========================================
+  // CART HANDLER
+  // ==========================================
 
   const handleAddToCart = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
+
     openVariantModal(product);
   };
+
+  // ==========================================
+  // RFQ HANDLER
+  // ==========================================
 
   const handleQuickRFQ = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
+
     openRFQModal(product);
   };
 
   return (
-    <div className="group bg-white rounded-2xl border border-industrial-200 hover:border-brand-300 shadow-card hover:shadow-card-hover transition-all duration-300 flex flex-col overflow-hidden relative">
-      {/* Badges Overlay */}
-      <div className="absolute top-3 left-3 z-10 flex flex-col gap-1.5 items-start">
-        {product.isBulkDeal && (
-          <span className="bg-gradient-to-r from-rose-600 to-orange-600 text-white text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-md shadow-sm">
-            Bulk Deal
-          </span>
-        )}
-        <span className="bg-industrial-900/90 text-white text-[10px] font-mono font-semibold px-2 py-0.5 rounded-md backdrop-blur-xs">
-          MOQ: {product.moq} {product.unit}
-        </span>
-      </div>
+    <article className="group relative flex min-w-0 flex-col overflow-hidden rounded-xl border border-industrial-200 bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-brand-300 hover:shadow-card-hover sm:rounded-2xl">
 
-      <div className="absolute top-3 right-3 z-10">
-        <span className="bg-emerald-50 text-emerald-800 text-[10px] font-bold px-2 py-0.5 rounded-md border border-emerald-200">
-          GST {product.gstRate}%
-        </span>
-      </div>
+      {/* ======================================
+          1. PRODUCT IMAGE
+      ======================================= */}
 
-      {/* Product Image */}
-      <Link to={`/product/${product.slug || product.id}`} className="relative aspect-4/3 overflow-hidden bg-industrial-100/60">
-        <img
-          src={product.images[0]}
-          alt={product.title}
-          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-          loading="lazy"
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-industrial-950/40 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
-      </Link>
+      <div className="relative">
 
-      {/* Card Content */}
-      <div className="p-4 flex-1 flex flex-col justify-between space-y-3">
-        <div className="space-y-1.5">
-          {/* Brand & HSN */}
-          <div className="flex items-center justify-between text-[11px] text-industrial-500">
-            <span className="font-bold text-brand-700 bg-brand-50 px-2 py-0.5 rounded">
-              {product.brand}
+        <Link
+          to={`/product/${product.id}`}
+          className="relative block aspect-[4/3] overflow-hidden bg-industrial-50"
+          aria-label={`View ${product.title}`}
+        >
+
+          {imageUrl ? (
+            <img
+              src={imageUrl}
+              alt={product.title}
+              loading="lazy"
+              className="h-full w-full object-contain p-3 transition-transform duration-500 group-hover:scale-105 sm:p-5"
+            />
+          ) : (
+            <div className="flex h-full items-center justify-center text-sm text-industrial-400">
+              No image available
+            </div>
+          )}
+
+        </Link>
+
+        {/* Product badges */}
+
+        <div className="absolute left-2 top-2 z-10 flex flex-col items-start gap-1.5 sm:left-3 sm:top-3">
+
+          {hasDiscount && (
+            <span className="rounded-r-md rounded-bl-md bg-red-600 px-2.5 py-1 text-[9px] font-extrabold uppercase tracking-wide text-white shadow-sm sm:text-[11px]">
+              Sale
             </span>
-            <span className="font-mono text-industrial-400">HSN: {product.hsnCode}</span>
-          </div>
+          )}
 
-          {/* Title */}
-          <Link
-            to={`/product/${product.slug || product.id}`}
-            className="block font-bold text-sm text-industrial-900 hover:text-brand-600 line-clamp-2 leading-snug transition-colors"
-          >
-            {product.title}
-          </Link>
+          {product.isBulkDeal && (
+            <span className="rounded-md bg-orange-500 px-2 py-1 text-[8px] font-bold uppercase tracking-wide text-white shadow-sm sm:text-[10px]">
+              Bulk Deal
+            </span>
+          )}
 
-          {/* Seller Verified Rating */}
-          <div className="flex items-center gap-2 text-xs text-industrial-600 pt-0.5">
-            <div className="flex items-center gap-1 bg-amber-50 text-amber-900 px-1.5 py-0.5 rounded font-bold text-[11px] border border-amber-200">
-              <Star className="w-3 h-3 fill-amber-500 text-amber-500" />
-              <span>{product.rating}</span>
-            </div>
-            <span className="text-[11px] text-industrial-400">({product.ratingCount} orders)</span>
-            <div className="flex items-center gap-0.5 text-[11px] text-emerald-700 font-medium ml-auto">
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-              <span>{product.seller.city}</span>
-            </div>
-          </div>
+          <span className="rounded-md bg-industrial-900/90 px-2 py-1 font-mono text-[8px] font-bold text-white shadow-sm backdrop-blur-sm sm:text-[10px]">
+            MOQ: {product.moq} {product.unit}
+          </span>
+
         </div>
 
-        {/* Pricing Tier Matrix Preview */}
-        <div className="bg-industrial-50 p-2.5 rounded-xl border border-industrial-200 space-y-1">
-          <div className="flex items-baseline justify-between">
-            <div>
-              <span className="text-lg font-black text-industrial-950">
-                {formatINR(pricing.unitPrice)}
-              </span>
-              <span className="text-xs text-industrial-500 ml-1">/ {product.unit}</span>
+        {/* GST badge */}
+
+        <div className="absolute right-2 top-2 z-10 sm:right-3 sm:top-3">
+
+          <span className="rounded-md border border-emerald-200 bg-emerald-50 px-2 py-1 text-[8px] font-bold text-emerald-800 shadow-sm sm:text-[10px]">
+            GST {product.gstRate}%
+          </span>
+
+        </div>
+
+        {/* Wishlist visual icon */}
+
+        <div
+          className="absolute right-2 top-12 z-10 flex h-8 w-8 items-center justify-center rounded-full border border-industrial-200 bg-white/95 text-industrial-500 shadow-sm sm:right-3 sm:top-14 sm:h-9 sm:w-9"
+          aria-hidden="true"
+        >
+          <Heart className="h-4 w-4 sm:h-[18px] sm:w-[18px]" />
+        </div>
+
+      </div>
+
+      {/* ======================================
+          2. PRODUCT DETAILS
+      ======================================= */}
+
+      <div className="flex flex-1 flex-col gap-3 p-3 sm:gap-3.5 sm:p-4">
+
+        {/* Brand and HSN */}
+
+        <div className="flex min-w-0 items-center justify-between gap-2">
+
+          <span className="max-w-[65%] truncate rounded-md bg-brand-50 px-2 py-1 text-[10px] font-bold text-brand-800 sm:text-xs">
+            {product.brand || 'HinchMart'}
+          </span>
+
+          <span className="truncate text-[9px] text-industrial-400 sm:text-[10px]">
+            HSN: {product.hsnCode || 'N/A'}
+          </span>
+
+        </div>
+
+        {/* Product title */}
+
+        <Link
+          to={`/product/${product.id}`}
+          className="line-clamp-2 min-h-[40px] font-sans text-sm font-bold leading-5 text-industrial-950 transition-colors hover:text-brand-700 sm:min-h-[44px] sm:text-[15px] sm:leading-6"
+        >
+          {product.title}
+        </Link>
+
+        {/* ==================================
+            3. RATING AND VERIFICATION
+        =================================== */}
+
+        <div className="flex min-w-0 items-center justify-between gap-2">
+
+          <div className="flex min-w-0 items-center gap-2">
+
+            <div className="flex shrink-0 items-center gap-1 rounded-md border border-amber-200 bg-amber-50 px-1.5 py-1 text-[10px] font-bold text-amber-900">
+
+              <Star className="h-3 w-3 fill-amber-500 text-amber-500" />
+
+              <span>{product.rating ?? 0}</span>
+
             </div>
-            {pricing.savings > 0 && (
-              <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">
-                Save {pricing.discountPercent}%
+
+            <span className="truncate text-[10px] text-industrial-500 sm:text-xs">
+              ({product.ratingCount ?? 0} orders)
+            </span>
+
+          </div>
+
+          <div className="flex shrink-0 items-center gap-1 text-emerald-600">
+
+            <ShieldCheck className="h-4 w-4" />
+
+            <span className="hidden text-[10px] font-medium text-industrial-500 min-[400px]:inline">
+              {product.seller?.city || 'Verified'}
+            </span>
+
+          </div>
+
+        </div>
+
+        {/* ==================================
+            4. PRICING SECTION
+            REFERENCE DESIGN
+        =================================== */}
+
+        <div className="mt-auto px-1 py-2">
+
+          {/* First row: MRP and discount */}
+
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
+
+            <div className="flex items-center gap-1.5">
+
+              <span className="font-sans text-sm text-industrial-500">
+                MRP:
+              </span>
+
+              <span className="font-sans text-sm text-industrial-500 line-through">
+                {formatINR(product.price)}
+              </span>
+
+            </div>
+
+            {hasDiscount && (
+              <span className="font-sans text-sm font-extrabold text-emerald-800">
+                {pricing.discountPercent} % OFF
               </span>
             )}
+
           </div>
 
-          <div className="text-[10px] text-industrial-500 flex items-center justify-between">
-            <span>Base: {formatINR(product.price)}/{product.unit}</span>
-            <span className="text-industrial-600">⚡ {product.deliveryDays} Days Transit</span>
+          {/* Second row: Selling price and unit */}
+
+          <div className="mt-2 flex items-baseline gap-2">
+
+            <span className="font-sans text-[30px] font-medium leading-tight tracking-tight text-black">
+              {formatINR(pricing.unitPrice)}
+            </span>
+
+            <span className="font-sans text-sm text-black">
+              / {product.unit?.toLowerCase()}
+            </span>
+
           </div>
+
         </div>
 
-        {/* Quantity Stepper & Add to Cart / RFQ */}
-        <div className="space-y-2 pt-1">
-          <div className="flex flex-wrap sm:flex-nowrap items-stretch sm:items-center gap-2">
-            <div className="flex items-center justify-between sm:justify-start bg-industrial-100 rounded-xl p-0.5 border border-industrial-300 shrink-0">
-              <button
-                type="button"
-                onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                disabled={quantity <= 1}
-                className="w-7 h-7 flex items-center justify-center text-industrial-700 hover:bg-white rounded-lg disabled:opacity-30 transition-colors cursor-pointer"
-              >
-                <Minus className="w-3 h-3" />
-              </button>
-              <input
-                type="number"
-                min={1}
-                value={quantity}
-                onChange={(e) => {
-                  const val = parseInt(e.target.value, 10);
-                  setQuantity(isNaN(val) || val < 1 ? 1 : val);
-                }}
-                className="w-10 text-center font-mono font-bold text-xs text-industrial-900 bg-transparent focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-              />
-              <span className="text-[10px] text-industrial-500 font-semibold pr-1">
-                {product.unit}
-              </span>
-              <button
-                type="button"
-                onClick={() => setQuantity((q) => q + 1)}
-                className="w-7 h-7 flex items-center justify-center text-industrial-700 hover:bg-white rounded-lg transition-colors cursor-pointer"
-              >
-                <Plus className="w-3 h-3" />
-              </button>
-            </div>
+        {/* ==================================
+            5. CART AND QUOTATION BUTTONS
+        =================================== */}
 
-            <button
-              type="button"
-              onClick={handleAddToCart}
-              className="flex-1 min-w-[110px] py-2 px-3 bg-brand-600 hover:bg-brand-500 active:scale-98 text-white rounded-xl font-bold text-xs shadow-md shadow-brand-600/20 flex items-center justify-center gap-1.5 transition-all cursor-pointer"
-            >
-              <ShoppingCart className="w-3.5 h-3.5" />
-              <span>Add to Cart</span>
-            </button>
-          </div>
+        <div className="space-y-2">
+
+          {/* Add to Cart */}
+
+          <button
+            type="button"
+            onClick={handleAddToCart}
+            className="flex min-h-[42px] w-full items-center justify-center gap-2 rounded-lg border border-industrial-300 bg-white px-3 py-2.5 text-xs font-bold text-industrial-900 transition-all duration-200 hover:border-brand-600 hover:bg-brand-50 hover:text-brand-800 active:scale-[0.98] sm:min-h-[44px] sm:rounded-xl sm:text-sm"
+          >
+
+            <ShoppingCart className="h-4 w-4" />
+
+            <span>Add to Cart</span>
+
+          </button>
+
+          {/* Request Quotation */}
 
           <button
             type="button"
             onClick={handleQuickRFQ}
-            className="w-full py-1.5 px-3 bg-industrial-50 hover:bg-industrial-100 text-industrial-700 border border-industrial-200 rounded-xl text-[11px] font-semibold flex items-center justify-center gap-1 transition-colors"
+            className="flex min-h-[38px] w-full items-center justify-center gap-2 rounded-lg bg-brand-50 px-3 py-2 text-[10px] font-semibold text-brand-800 transition-colors hover:bg-brand-100 sm:min-h-[40px] sm:rounded-xl sm:text-xs"
           >
-            <FileText className="w-3 h-3 text-brand-600" />
+
+            <FileText className="h-3.5 w-3.5" />
+
             <span>Request Custom Bulk Quotation</span>
+
+            <ChevronRight className="h-3.5 w-3.5" />
+
           </button>
+
         </div>
+
       </div>
-    </div>
+
+    </article>
   );
 };
+
+export default ProductCard;
