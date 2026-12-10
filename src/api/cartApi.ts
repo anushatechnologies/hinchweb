@@ -159,8 +159,7 @@ export const cartApi = {
 
   // 2. Add or Increment Item in Cart (POST /api/cart/items)
   async addToCart(payload: AddToCartInput, productDetails?: any): Promise<Cart> {
-    const token = localStorage.getItem('hinchmart_auth_token');
-    if (!token) {
+    const addToGuestCart = (): Cart => {
       const current = getGuestCart();
       const existingIdx = current.items.findIndex(
         (it) => String(it.productId) === String(payload.productId) || String(it.id) === String(payload.productId)
@@ -207,6 +206,11 @@ export const cartApi = {
       current.grandTotal = current.subtotal + current.gstTotal + current.deliveryTotal;
       saveGuestCart(current);
       return current;
+    };
+
+    const token = localStorage.getItem('hinchmart_auth_token');
+    if (!token) {
+      return addToGuestCart();
     }
 
     try {
@@ -223,8 +227,9 @@ export const cartApi = {
         return mapBackendCart(res.data);
       }
     } catch (err: any) {
-      if (err?.statusCode === 401) {
-        return getGuestCart();
+      const status = err?.statusCode ?? err?.status ?? err?.response?.status;
+      if (status === 401 || status === 403) {
+        return addToGuestCart();
       }
       // Re-throw so callers / store can intercept 409 StoreMismatchException
       throw err;

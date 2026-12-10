@@ -35,11 +35,11 @@ export const WishlistPage: React.FC = () => {
           unit: (item.unit as any) || 'PIECE',
           gstRate: 18,
           inStock: item.inStock ?? true,
-          seller: { id: 'seller_1', name: 'Verified Industrial Partner', isVerified: true, verified: true, rating: 4.8, city: 'Hyderabad', state: 'Telangana', successfulOrders: 10, gstinMasked: '36AA***' },
+          seller: { id: 'seller_1', name: 'Verified Industrial Partner', isVerified: true, verified: true, rating: 0, city: '', state: '', successfulOrders: 0, gstinMasked: '' },
           specifications: [],
           description: '',
           hsnCode: '',
-          rating: 4.8,
+          rating: 0,
           reviewCount: 0,
         } as any,
         1

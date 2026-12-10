@@ -33,16 +33,6 @@ export const TaxInvoiceModal: React.FC<TaxInvoiceModalProps> = ({ invoice, isOpe
     }
   };
 
-  const seller = invoice.seller || {
-    companyName: 'Authorized Material Distributor',
-    gstin: '',
-    pan: '',
-    address: '',
-    city: '',
-    state: '',
-    pincode: '',
-  };
-
   const buyer = invoice.buyer || {
     companyName: user.companyName || user.fullName || user.name || 'Enterprise Buyer',
     contactPerson: user.fullName || user.name || '',
@@ -83,39 +73,44 @@ export const TaxInvoiceModal: React.FC<TaxInvoiceModalProps> = ({ invoice, isOpe
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-industrial-950/80 backdrop-blur-sm overflow-y-auto animate-in fade-in">
       <div className="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden border border-industrial-300">
         {/* Action Header - hidden in print */}
-        <div className="no-print bg-industrial-900 text-white px-6 py-4 flex items-center justify-between border-b border-industrial-800 shrink-0">
-          <div className="flex items-center gap-3">
-            <div className="p-2 bg-brand-500/20 text-brand-400 rounded-lg">
+        <div className="no-print bg-industrial-900 text-white px-4 sm:px-6 py-3.5 sm:py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-industrial-800 shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="p-2 bg-brand-500/20 text-brand-400 rounded-lg shrink-0">
               <ShieldCheck className="w-5 h-5" />
             </div>
-            <div>
+            <div className="min-w-0">
               <h3 className="font-bold text-base">GST Tax Invoice</h3>
               <p className="text-xs text-industrial-300">
-                Official E-Invoice compliant with Indian GST (CGST/SGST/IGST) Regulations
+                Official GST-compliant invoice
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
             <button
+              type="button"
               onClick={handleDownloadPdf}
               disabled={isDownloading}
-              className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 shadow-md shadow-emerald-600/20 transition-all cursor-pointer disabled:opacity-50"
+              className="h-9 px-3.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 shadow-md shadow-emerald-600/20 transition-all cursor-pointer disabled:opacity-50"
             >
               <Download className="w-4 h-4" />
               <span>{isDownloading ? 'Downloading...' : 'Download PDF'}</span>
             </button>
             <button
+              type="button"
               onClick={handlePrint}
-              className="px-4 py-2 bg-industrial-800 hover:bg-industrial-700 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer"
+              className="h-9 px-3.5 bg-industrial-800 hover:bg-industrial-700 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer"
             >
               <Printer className="w-4 h-4" />
               <span>Print</span>
             </button>
             <button
+              type="button"
               onClick={onClose}
-              className="text-industrial-400 hover:text-white p-1.5 rounded-lg hover:bg-white/10 transition-colors cursor-pointer"
+              aria-label="Close invoice preview"
+              className="h-9 px-3.5 bg-white/10 hover:bg-white/20 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
             >
-              <X className="w-5 h-5" />
+              <X className="w-4 h-4" />
+              <span>Cancel</span>
             </button>
           </div>
         </div>
@@ -165,29 +160,8 @@ export const TaxInvoiceModal: React.FC<TaxInvoiceModalProps> = ({ invoice, isOpe
             </div>
           </div>
 
-          {/* Parties: Seller & Buyer Grid */}
-          <div className="grid grid-cols-2 gap-6 p-4 rounded-xl bg-industrial-50 border border-industrial-200">
-            {/* Seller */}
-            <div>
-              <div className="text-[11px] font-bold uppercase tracking-wider text-industrial-500 mb-1">
-                SUPPLIED BY (SELLER):
-              </div>
-              <div className="font-bold text-sm text-industrial-950">{seller.companyName}</div>
-              <div className="text-xs text-industrial-600 mt-1 leading-relaxed">
-                {seller.address}, {seller.city}, {seller.state} - {seller.pincode}
-              </div>
-              <div className="text-xs mt-2 space-y-0.5">
-                <div>
-                  <span className="font-semibold text-industrial-700">GSTIN:</span>{' '}
-                  <span className="font-mono font-bold text-industrial-950">{seller.gstin}</span>
-                </div>
-                <div>
-                  <span className="font-semibold text-industrial-700">PAN:</span>{' '}
-                  <span className="font-mono text-industrial-900">{seller.pan}</span>
-                </div>
-              </div>
-            </div>
-
+          {/* Customer Details */}
+          <div className="grid grid-cols-1 gap-6 p-4 rounded-xl bg-industrial-50 border border-industrial-200">
             {/* Buyer */}
             <div>
               <div className="text-[11px] font-bold uppercase tracking-wider text-industrial-500 mb-1">
@@ -213,8 +187,8 @@ export const TaxInvoiceModal: React.FC<TaxInvoiceModalProps> = ({ invoice, isOpe
           </div>
 
           {/* Line Items Table */}
-          <div className="border border-industrial-200 rounded-xl overflow-hidden">
-            <table className="w-full text-left text-xs border-collapse">
+          <div className="border border-industrial-200 rounded-xl overflow-x-auto">
+            <table className="w-full min-w-[600px] text-left text-xs border-collapse">
               <thead>
                 <tr className="bg-industrial-100 text-industrial-800 font-bold border-b border-industrial-200">
                   <th className="py-2.5 px-3">#</th>
@@ -312,7 +286,7 @@ export const TaxInvoiceModal: React.FC<TaxInvoiceModalProps> = ({ invoice, isOpe
               <p className="text-[10px]">This is a computer generated invoice and requires no physical signature.</p>
             </div>
             <div className="text-right">
-              <p className="font-bold text-industrial-900">For {seller.companyName}</p>
+              <p className="font-bold text-industrial-900">For HINCHMART</p>
               <div className="h-10"></div>
               <p className="text-[11px] text-industrial-600">Authorized Signatory</p>
             </div>

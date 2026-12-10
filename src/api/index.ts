@@ -19,6 +19,7 @@ export * from './quoteApi';
 export * from './reviewApi';
 export * from './rfqApi';
 export * from './searchApi';
+export * from './storeApi';
 export * from './subcategoryApi';
 export * from './uploadApi';
 export * from './wishlistApi';

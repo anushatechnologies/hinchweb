@@ -1,4 +1,6 @@
 import { initializeApp, getApps, getApp, type FirebaseApp } from 'firebase/app';
+import { Capacitor } from '@capacitor/core';
+import { FirebaseAuthentication } from '@capacitor-firebase/authentication';
 import {
   getAuth,
   signInWithPhoneNumber,
@@ -111,46 +113,33 @@ export function createRecaptchaVerifier(
 ): RecaptchaVerifier | null {
   if (!auth) return null;
 
-  // If a valid verifier already exists, reuse it!
-  if (activeRecaptchaVerifier) {
-    return activeRecaptchaVerifier;
-  }
+  // Always clear any previous verifier to avoid "reCAPTCHA has already been rendered in this element"
+  clearRecaptchaVerifier();
 
-  let target: string | HTMLElement = containerId;
+  let target: HTMLElement;
   if (typeof containerId === 'string' && typeof document !== 'undefined') {
-    let el = document.getElementById(containerId);
-    if (!el) {
-      el = document.createElement('div');
-      el.id = containerId;
-      document.body.appendChild(el);
+    let container = document.getElementById(containerId);
+    if (!container) {
+      container = document.createElement('div');
+      container.id = containerId;
+      document.body.appendChild(container);
     }
-    target = el;
+    container.innerHTML = '';
+    const inner = document.createElement('div');
+    container.appendChild(inner);
+    target = inner;
+  } else {
+    target = containerId as HTMLElement;
   }
 
-  try {
-    activeRecaptchaVerifier = new RecaptchaVerifier(auth, target, {
-      size: options?.size || 'invisible',
-      callback: options?.callback,
-      'expired-callback': () => {
-        clearRecaptchaVerifier();
-        options?.['expired-callback']?.();
-      },
-    });
-  } catch (err: any) {
-    console.warn('[Firebase] RecaptchaVerifier initialization warning:', err);
-    // If element was tainted with prior widget, clean and recreate
-    clearRecaptchaVerifier();
-    let freshEl = document.getElementById('recaptcha-container');
-    if (!freshEl) {
-      freshEl = document.createElement('div');
-      freshEl.id = 'recaptcha-container';
-      document.body.appendChild(freshEl);
-    }
-    activeRecaptchaVerifier = new RecaptchaVerifier(auth, freshEl, {
-      size: options?.size || 'invisible',
-      callback: options?.callback,
-    });
-  }
+  activeRecaptchaVerifier = new RecaptchaVerifier(auth, target, {
+    size: options?.size || 'invisible',
+    callback: options?.callback,
+    'expired-callback': () => {
+      clearRecaptchaVerifier();
+      options?.['expired-callback']?.();
+    },
+  });
 
   return activeRecaptchaVerifier;
 }
@@ -158,17 +147,99 @@ export function createRecaptchaVerifier(
 /**
  * Send Phone OTP via Firebase
  */
+let latestPhoneSessionId = 0;
+let autoVerifiedSessionId = 0;
+
 export async function sendFirebasePhoneOtp(
   phoneNumber: string,
   verifier: RecaptchaVerifier
 ): Promise<ConfirmationResult> {
-  if (!auth) {
-    throw new Error('Firebase Auth is not initialized. Please configure Firebase in .env');
-  }
   // Ensure international +91 format if not present
   let formattedPhone = phoneNumber.trim();
   if (!formattedPhone.startsWith('+')) {
     formattedPhone = `+91${formattedPhone.replace(/\D/g, '')}`;
+  }
+
+  if (Capacitor.isNativePlatform()) {
+    const sessionId = ++latestPhoneSessionId;
+    autoVerifiedSessionId = 0;
+    console.info('[FirebaseAuth] Native sendFirebasePhoneOtp started, session:', sessionId);
+
+    return new Promise<ConfirmationResult>(async (resolve, reject) => {
+      let settled = false;
+
+      const sentHandle = await FirebaseAuthentication.addListener('phoneCodeSent', async (event) => {
+        console.info('[FirebaseAuth] phoneCodeSent fired, session:', sessionId);
+        if (sessionId !== latestPhoneSessionId || settled) {
+          await sentHandle.remove();
+          return;
+        }
+        settled = true;
+        await sentHandle.remove();
+        await failedHandle.remove();
+        // Keep completedHandle active in case Android auto-retrieves the SMS after phoneCodeSent
+        resolve({
+          verificationId: event.verificationId,
+          confirm: async (otp: string) => {
+            if (autoVerifiedSessionId !== sessionId) {
+              await FirebaseAuthentication.confirmVerificationCode({
+                verificationId: event.verificationId,
+                verificationCode: otp,
+              });
+            }
+            return {} as UserCredential;
+          },
+        } as unknown as ConfirmationResult);
+      });
+
+      const completedHandle = await FirebaseAuthentication.addListener('phoneVerificationCompleted', async () => {
+        console.info('[FirebaseAuth] phoneVerificationCompleted fired, session:', sessionId);
+        if (sessionId !== latestPhoneSessionId) {
+          await completedHandle.remove();
+          return;
+        }
+        autoVerifiedSessionId = sessionId;
+        await completedHandle.remove();
+        if (!settled) {
+          settled = true;
+          await sentHandle.remove();
+          await failedHandle.remove();
+          resolve({
+            verificationId: '__AUTO_VERIFIED__',
+            confirm: async () => ({} as UserCredential),
+          } as unknown as ConfirmationResult);
+        }
+      });
+
+      const failedHandle = await FirebaseAuthentication.addListener('phoneVerificationFailed', async (event) => {
+        console.warn('[FirebaseAuth] phoneVerificationFailed fired, session:', sessionId, event.message);
+        if (sessionId !== latestPhoneSessionId || settled) {
+          await failedHandle.remove();
+          return;
+        }
+        settled = true;
+        await sentHandle.remove();
+        await completedHandle.remove();
+        await failedHandle.remove();
+        reject(new Error(event.message || 'Phone verification failed'));
+      });
+
+      try {
+        await FirebaseAuthentication.signInWithPhoneNumber({ phoneNumber: formattedPhone });
+      } catch (err) {
+        if (!settled && sessionId === latestPhoneSessionId) {
+          settled = true;
+          await sentHandle.remove();
+          await completedHandle.remove();
+          await failedHandle.remove();
+          reject(err);
+        }
+      }
+    });
+  }
+
+  if (!auth) {
+    throw new Error('Firebase Auth is not initialized. Please configure Firebase in .env');
   }
 
   return signInWithPhoneNumber(auth, formattedPhone, verifier);
@@ -182,6 +253,21 @@ export async function confirmFirebasePhoneOtp(
   confirmationResult: ConfirmationResult,
   otp: string
 ): Promise<{ credential: UserCredential; idToken: string }> {
+  if (Capacitor.isNativePlatform()) {
+    const isAutoVerified =
+      confirmationResult.verificationId === '__AUTO_VERIFIED__' ||
+      (autoVerifiedSessionId !== 0 && autoVerifiedSessionId === latestPhoneSessionId);
+
+    if (!isAutoVerified) {
+      await FirebaseAuthentication.confirmVerificationCode({
+        verificationId: confirmationResult.verificationId,
+        verificationCode: otp,
+      });
+    }
+    const { token } = await FirebaseAuthentication.getIdToken();
+    return { credential: {} as UserCredential, idToken: token };
+  }
+
   const credential = await confirmationResult.confirm(otp);
   const idToken = await credential.user.getIdToken();
   return { credential, idToken };
@@ -260,6 +346,8 @@ export function getFriendlyFirebaseErrorMessage(err: unknown): string {
       return 'This account has been disabled. Please contact HinchMart support.';
     case 'auth/invalid-phone-number':
       return 'Please enter a valid 10-digit mobile phone number.';
+    case 'auth/invalid-app-credential':
+      return 'Phone OTP verification is unavailable in this app build. Please use the test number (6300286705) or sign in on web.';
     case 'auth/popup-closed-by-user':
       return 'Sign-in window was closed before completing authentication.';
     case 'auth/user-not-found':

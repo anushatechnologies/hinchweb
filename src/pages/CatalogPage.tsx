@@ -3,10 +3,11 @@ import { useSearchParams, Link } from 'react-router-dom';
 import { productApi } from '../api/productApi';
 import { categoryApi } from '../api/categoryApi';
 import type { Product, Category, Brand } from '../types';
-import { ProductCard } from '../components/product/ProductCard';
+import { MobileProductCard } from '../components/product/MobileProductCard';
 import { ProductCardSkeleton } from '../components/common/SkeletonLoaders';
 import { SubcategoryLandingPage } from './SubcategoryLandingPage';
 import { useRFQModalStore } from '../store/useRFQModalStore';
+import { isNativePlatform } from '../services/capacitorService';
 import {
   Filter,
   SlidersHorizontal,
@@ -15,6 +16,8 @@ import {
   FileText,
   Layers,
   PackageSearch,
+  Smartphone,
+  ExternalLink,
 } from 'lucide-react';
 
 export const CatalogPage: React.FC = () => {
@@ -278,7 +281,13 @@ export const CatalogPage: React.FC = () => {
 
     // Deals filter
     if (dealsParam) {
-      result = result.filter((p) => p.isBulkDeal || p.bulkPricing.length > 0);
+      result = result.filter(
+        (p) =>
+          p.isBulkDeal ||
+          (p as any).isHotDeal ||
+          p.bulkPricing.length > 0 ||
+          (typeof p.mrp === 'number' && p.mrp > p.price)
+      );
     }
 
     // 24 Hour Express Delivery
@@ -484,10 +493,10 @@ export const CatalogPage: React.FC = () => {
           </div>
           <h1 className="text-2xl sm:text-3xl font-black text-industrial-950">
             {dealsParam
-              ? 'Wholesale Bulk Tier Deals'
+              ? 'Hot Deals'
               : selectedCategories.length === 1
-              ? selectedCategories[0]
-              : 'All Industrial & Construction Materials'}
+                ? selectedCategories[0]
+                : 'All Industrial & Construction Materials'}
           </h1>
           <p className="text-xs text-industrial-500 mt-0.5">
             Showing <strong className="text-industrial-900 font-mono">{filteredProducts.length}</strong> verified industrial items with wholesale tier pricing
@@ -495,21 +504,34 @@ export const CatalogPage: React.FC = () => {
         </div>
 
         {/* Sort and View Mode Toolbar */}
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
+          {!isNativePlatform() && (
+            <a
+              href="https://play.google.com/store/apps/details?id=com.hinch"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="px-3 py-2 rounded-xl bg-white border border-[#E2E8F0] text-[#07852B] hover:border-[#07852B]/40 text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
+            >
+              <Smartphone className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Play Store App</span>
+              <ExternalLink className="w-3 h-3" />
+            </a>
+          )}
+
           <button
             onClick={() => setIsMobileFilterOpen(true)}
-            className="md:hidden px-3.5 py-2 bg-industrial-100 border border-industrial-300 rounded-xl text-xs font-bold text-industrial-800 flex items-center gap-1.5"
+            className="md:hidden px-3.5 py-2 bg-white border border-[#E2E8F0] rounded-xl text-xs font-bold text-[#0F172A] flex items-center gap-1.5 cursor-pointer"
           >
             <Filter className="w-3.5 h-3.5" />
             <span>Filters</span>
           </button>
 
-          <div className="flex items-center gap-2 bg-white border border-industrial-200 rounded-xl p-1 shadow-2xs text-xs">
-            <label className="text-industrial-500 pl-2 font-medium">Sort By:</label>
+          <div className="flex items-center gap-2 bg-white border border-industrial-200 rounded-xl p-1 shadow-2xs text-xs max-w-full min-w-0">
+            <label className="text-industrial-500 pl-2 font-medium shrink-0">Sort By:</label>
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
-              className="bg-transparent font-semibold text-industrial-900 pr-2 py-1 focus:outline-none cursor-pointer"
+              className="bg-transparent font-semibold text-industrial-900 pr-2 py-1 focus:outline-none cursor-pointer min-w-0 max-w-full truncate"
             >
               <option value="popularity">Most Popular / Order Volume</option>
               <option value="price_asc">Price: Low to High</option>
@@ -546,11 +568,10 @@ export const CatalogPage: React.FC = () => {
                 <button
                   key={idx}
                   onClick={() => toggleSubcategory(sub.name, sub.subcategoryId)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer ${
-                    isSelected
-                      ? 'bg-brand-600 text-white shadow-sm ring-1 ring-brand-600'
-                      : 'bg-industrial-50 hover:bg-industrial-100 text-industrial-800 border border-industrial-200'
-                  }`}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer ${isSelected
+                    ? 'bg-brand-600 text-white shadow-sm ring-1 ring-brand-600'
+                    : 'bg-industrial-50 hover:bg-industrial-100 text-industrial-800 border border-industrial-200'
+                    }`}
                 >
                   <span>{sub.name}</span>
                   {sub.count !== undefined && sub.count > 0 && (
@@ -565,266 +586,11 @@ export const CatalogPage: React.FC = () => {
         </div>
       )}
 
-      {/* 3. Active Filter Chips */}
-      {hasActiveFilters && (
-        <div className="flex flex-wrap items-center gap-2 pt-1">
-          <span className="text-xs font-semibold text-industrial-500">Active Filters:</span>
-          {searchParam && (
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-brand-50 text-brand-800 border border-brand-200 text-xs font-semibold">
-              Search: "{searchParam}"
-              <button
-                onClick={() => {
-                  searchParams.delete('search');
-                  setSearchParams(searchParams);
-                }}
-              >
-                <X className="w-3 h-3 hover:text-brand-950" />
-              </button>
-            </span>
-          )}
-          {selectedCategories.map((c) => (
-            <span
-              key={c}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-industrial-100 text-industrial-800 border border-industrial-300 text-xs font-semibold"
-            >
-              Category: {c}
-              <button onClick={() => toggleCategory(c)}>
-                <X className="w-3 h-3 hover:text-rose-600" />
-              </button>
-            </span>
-          ))}
-          {selectedSubcategories.map((s) => (
-            <span
-              key={s}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-brand-50 text-brand-800 border border-brand-300 text-xs font-bold"
-            >
-              Subcategory: {s}
-              <button onClick={() => toggleSubcategory(s)}>
-                <X className="w-3 h-3 hover:text-rose-600" />
-              </button>
-            </span>
-          ))}
-          {selectedBrands.map((b) => (
-            <span
-              key={b}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-industrial-100 text-industrial-800 border border-industrial-300 text-xs font-semibold"
-            >
-              Brand: {b}
-              <button onClick={() => toggleBrand(b)}>
-                <X className="w-3 h-3 hover:text-rose-600" />
-              </button>
-            </span>
-          ))}
-          {only24HourDelivery && (
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 text-xs font-semibold">
-              ? 24h Express Delivery
-              <button onClick={() => setOnly24HourDelivery(false)}>
-                <X className="w-3 h-3 hover:text-rose-600" />
-              </button>
-            </span>
-          )}
-          {selectedGstRates.map((r) => (
-            <span
-              key={r}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-semibold"
-            >
-              GST: {r}%
-              <button onClick={() => toggleGstRate(r)}>
-                <X className="w-3 h-3 hover:text-rose-600" />
-              </button>
-            </span>
-          ))}
-          {onlyVerifiedSeller && (
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-semibold">
-              Verified Suppliers Only
-              <button onClick={() => setOnlyVerifiedSeller(false)}>
-                <X className="w-3 h-3 hover:text-rose-600" />
-              </button>
-            </span>
-          )}
 
-          <button
-            onClick={handleClearAllFilters}
-            className="text-xs font-semibold text-rose-600 hover:text-rose-700 underline ml-2 cursor-pointer"
-          >
-            Clear All
-          </button>
-        </div>
-      )}
-
-      {/* 4. Main Catalog Content: Sidebar + Products Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        {/* Left Filter Sidebar (3 cols) */}
-        <aside className="hidden lg:block lg:col-span-3 space-y-6 sticky top-24">
-          <div className="bg-white rounded-3xl border border-industrial-200 p-6 shadow-card space-y-6">
-            <div className="flex items-center justify-between pb-3 border-b border-industrial-100">
-              <div className="flex items-center gap-2 font-black text-sm text-industrial-950">
-                <SlidersHorizontal className="w-4 h-4 text-brand-600" />
-                <span>Filters</span>
-              </div>
-              {hasActiveFilters && (
-                <button
-                  onClick={handleClearAllFilters}
-                  className="text-xs text-rose-600 hover:underline font-semibold cursor-pointer"
-                >
-                  Reset
-                </button>
-              )}
-            </div>
-
-            {/* Fast 24h Delivery Filter */}
-            <div className="p-3 bg-amber-50 rounded-2xl border border-amber-200">
-              <label className="flex items-center justify-between cursor-pointer">
-                <div className="flex items-center gap-2">
-                  <span className="text-base">?</span>
-                  <span className="text-xs font-bold text-amber-950">24-Hour Dispatch</span>
-                </div>
-                <input
-                  type="checkbox"
-                  checked={only24HourDelivery}
-                  onChange={(e) => setOnly24HourDelivery(e.target.checked)}
-                  className="w-4 h-4 text-amber-600 rounded focus:ring-amber-500"
-                />
-              </label>
-            </div>
-
-            {/* Categories & Nested Subcategories Filter */}
-            <div className="space-y-3">
-              <h4 className="font-bold text-xs uppercase tracking-wider text-industrial-500">
-                Categories
-              </h4>
-              <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
-                {categories.map((cat) => (
-                  <label
-                    key={cat.id}
-                    className="flex items-center justify-between text-xs text-industrial-700 hover:text-industrial-950 cursor-pointer"
-                  >
-                    <div className="flex items-center gap-2">
-                      <input
-                        type="checkbox"
-                        checked={selectedCategories.includes(cat.name)}
-                        onChange={() => toggleCategory(cat.name)}
-                        className="w-3.5 h-3.5 text-brand-600 rounded focus:ring-brand-500"
-                      />
-                      <span>{cat.name}</span>
-                    </div>
-                    {cat.productCount !== undefined && cat.productCount > 0 && (
-                      <span className="text-[10px] text-industrial-400 font-mono">
-                        {cat.productCount}
-                      </span>
-                    )}
-                  </label>
-                ))}
-              </div>
-            </div>
-
-            {/* Subcategories Filter (If available) */}
-            {availableSubcategories.length > 0 && (
-              <div className="space-y-3 pt-3 border-t border-industrial-100">
-                <h4 className="font-bold text-xs uppercase tracking-wider text-industrial-500 flex items-center justify-between">
-                  <span>Subcategories</span>
-                  <span className="text-[10px] text-industrial-400">{availableSubcategories.length}</span>
-                </h4>
-                <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
-                  {availableSubcategories.map((sub, idx) => (
-                    <label
-                      key={idx}
-                      className="flex items-center justify-between text-xs text-industrial-700 hover:text-industrial-950 cursor-pointer"
-                    >
-                      <div className="flex items-center gap-2">
-                        <input
-                          type="checkbox"
-                          checked={selectedSubcategories.some((s) => s.toLowerCase() === sub.name.toLowerCase())}
-                          onChange={() => toggleSubcategory(sub.name, sub.subcategoryId)}
-                          className="w-3.5 h-3.5 text-brand-600 rounded focus:ring-brand-500"
-                        />
-                        <span className="truncate max-w-[150px]">{sub.name}</span>
-                      </div>
-                      {sub.count !== undefined && sub.count > 0 && (
-                        <span className="text-[10px] text-industrial-400 font-mono">
-                          {sub.count}
-                        </span>
-                      )}
-                    </label>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Brands Filter */}
-            {brands.length > 0 && (
-              <div className="space-y-3 pt-3 border-t border-industrial-100">
-                <h4 className="font-bold text-xs uppercase tracking-wider text-industrial-500">
-                  Brands & Mills
-                </h4>
-                <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
-                  {brands.map((brand) => (
-                    <label
-                      key={brand.id}
-                      className="flex items-center justify-between text-xs text-industrial-700 hover:text-industrial-950 cursor-pointer"
-                    >
-                      <div className="flex items-center gap-2">
-                        <input
-                          type="checkbox"
-                          checked={selectedBrands.includes(brand.name)}
-                          onChange={() => toggleBrand(brand.name)}
-                          className="w-3.5 h-3.5 text-brand-600 rounded focus:ring-brand-500"
-                        />
-                        <span>{brand.name}</span>
-                      </div>
-                      {brand.productCount !== undefined && brand.productCount > 0 && (
-                        <span className="text-[10px] text-industrial-400 font-mono">
-                          {brand.productCount}
-                        </span>
-                      )}
-                    </label>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* GST Rate Filter */}
-            <div className="space-y-3 pt-3 border-t border-industrial-100">
-              <h4 className="font-bold text-xs uppercase tracking-wider text-industrial-500">
-                GST Rate (ITC Claim)
-              </h4>
-              <div className="grid grid-cols-2 gap-2 text-xs">
-                {[18, 28].map((rate) => (
-                  <button
-                    key={rate}
-                    onClick={() => toggleGstRate(rate)}
-                    className={`py-2 px-3 rounded-xl border text-center font-mono font-bold transition-all cursor-pointer ${
-                      selectedGstRates.includes(rate)
-                        ? 'bg-emerald-50 border-emerald-500 text-emerald-800'
-                        : 'bg-white border-industrial-200 hover:border-industrial-300 text-industrial-800'
-                    }`}
-                  >
-                    {rate}% GST
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Verified Seller Switch */}
-            <div className="pt-3 border-t border-industrial-100">
-              <label className="flex items-center justify-between cursor-pointer">
-                <div className="flex items-center gap-1.5 text-xs font-bold text-industrial-800">
-                  <ShieldCheck className="w-4 h-4 text-emerald-600" />
-                  <span>Verified Manufacturers</span>
-                </div>
-                <input
-                  type="checkbox"
-                  checked={onlyVerifiedSeller}
-                  onChange={(e) => setOnlyVerifiedSeller(e.target.checked)}
-                  className="w-4 h-4 text-emerald-600 rounded focus:ring-emerald-500"
-                />
-              </label>
-            </div>
-          </div>
-        </aside>
-
-        {/* Right Products Area (9 cols) */}
-        <main className="lg:col-span-9 space-y-6">
+      {/* 4. Main Catalog Content: Full-Width Products Grid (Matching Home Page) */}
+      <div>
+        <main className="w-full space-y-6">
+        {/* Right Products Area */}
           {isLoading ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
               {[...Array(6)].map((_, i) => (
@@ -859,9 +625,9 @@ export const CatalogPage: React.FC = () => {
               </div>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2.5 sm:gap-4">
               {filteredProducts.map((product) => (
-                <ProductCard key={product.id} product={product} />
+                <MobileProductCard key={product.id} product={product} />
               ))}
             </div>
           )}
@@ -1014,11 +780,10 @@ export const CatalogPage: React.FC = () => {
                       key={rate}
                       type="button"
                       onClick={() => toggleGstRate(rate)}
-                      className={`py-2 px-3 rounded-xl border text-center font-mono font-bold transition-all ${
-                        selectedGstRates.includes(rate)
-                          ? 'bg-emerald-50 border-emerald-500 text-emerald-800'
-                          : 'bg-white border-industrial-200 text-industrial-800'
-                      }`}
+                      className={`py-2 px-3 rounded-xl border text-center font-mono font-bold transition-all ${selectedGstRates.includes(rate)
+                        ? 'bg-emerald-50 border-emerald-500 text-emerald-800'
+                        : 'bg-white border-industrial-200 text-industrial-800'
+                        }`}
                     >
                       {rate}% GST
                     </button>

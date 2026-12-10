@@ -55,24 +55,39 @@ export function getLocalOrder(id: string): Order | null {
 
 export function mapBackendOrder(raw: any): Order {
   const id = String(raw.orderId || raw.id || '');
-  const items = Array.isArray(raw.items)
-    ? raw.items.map((it: any) => ({
+  const rawItems = Array.isArray(raw.items)
+    ? raw.items
+    : Array.isArray(raw.orderItems)
+      ? raw.orderItems
+      : Array.isArray(raw.products)
+        ? raw.products
+        : [];
+  const items = rawItems.map((it: any) => ({
         id: String(it.orderItemId || it.id || ''),
         orderItemId: it.orderItemId ? Number(it.orderItemId) : (it.id && !isNaN(Number(it.id)) ? Number(it.id) : undefined),
         productId: String(it.productId || ''),
-        title: it.productName || it.title || 'Industrial Material',
-        productName: it.productName || it.title || 'Industrial Material',
+        title: it.productTitle || it.productName || it.name || it.title || it.product?.name || 'Industrial Material',
+        productName: it.productTitle || it.productName || it.name || it.title || it.product?.name || 'Industrial Material',
         brand: it.brand || '',
-        price: Number(it.unitPrice || it.price || 0),
-        unitPrice: Number(it.unitPrice || it.price || 0),
+        sku: it.sku || it.productSku || it.product?.sku || '',
+        category: it.category || it.categoryName || it.product?.category || '',
+        price: Number(it.unitPrice ?? it.price ?? it.product?.price ?? 0),
+        unitPrice: Number(it.unitPrice ?? it.price ?? it.product?.price ?? 0),
         quantity: Number(it.quantity || 1),
         unit: it.unit || 'Piece',
-        total: Number(it.totalPrice || (it.unitPrice || 0) * (it.quantity || 1)),
+        total: Number(it.totalPrice ?? it.subtotal ?? (Number(it.unitPrice ?? it.price ?? 0) * Number(it.quantity || 1))),
         gstRate: Number(it.gstRate || 18),
         hsnCode: it.hsnCode || '',
-        imageUrl: it.imageUrl || '',
+        imageUrl:
+          it.imageUrl ||
+          it.productImage ||
+          it.thumbnailUrl ||
+          it.image ||
+          (Array.isArray(it.images) ? it.images[0] : '') ||
+          it.product?.imageUrl ||
+          (Array.isArray(it.product?.images) ? it.product.images[0] : '') ||
+          '',
       }))
-    : [];
 
   const trackingTimeline = Array.isArray(raw.trackingTimeline)
     ? raw.trackingTimeline
@@ -141,7 +156,9 @@ export function mapBackendOrder(raw: any): Order {
     deliveryCharge: Number(raw.shippingTotal || raw.deliveryCharge || 0),
     shippingTotal: Number(raw.shippingTotal || raw.deliveryCharge || 0),
     discountTotal: Number(raw.discountTotal || 0),
-    grandTotal: Number(raw.total || raw.grandTotal || 0),
+    grandTotal: Number(
+      raw.grandTotal ?? raw.totalAmount ?? raw.total ?? raw.orderTotal ?? raw.amount ?? 0
+    ),
     deliveryAddress,
     billingAddress: deliveryAddress,
     estimatedDelivery: raw.estimatedDelivery || 'In Transit (2-3 days)',
@@ -251,6 +268,19 @@ export const orderApi = {
     }
 
     throw new Error('Tracking details unavailable');
+  },
+
+  // Get Live Rider Location (GET /api/orders/{id}/rider-location)
+  async getRiderLocation(id: number | string): Promise<{ lat: number; lng: number; eta?: string } | null> {
+    const res = await apiClient.get(`/orders/${id}/rider-location`);
+    if (res.status === 204 || !res.data) return null;
+    return res.data?.data ?? res.data;
+  },
+
+  // Download Tax Invoice PDF (GET /api/orders/{id}/invoice/download)
+  async downloadInvoicePdf(id: number | string): Promise<Blob> {
+    const res = await apiClient.get(`/orders/${id}/invoice/download`, { responseType: 'blob' });
+    return res.data;
   },
 
   // 11.6 Get GST Tax Invoice & E-Way Bill (GET /api/orders/{id}/invoice)

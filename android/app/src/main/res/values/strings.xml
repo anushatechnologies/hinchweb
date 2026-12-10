@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="app_name">HINCH MART</string>
+  <string name="title_activity_main">HINCH MART</string>
+  <string name="package_name">com.hinch</string>
+  <string name="custom_url_scheme">hinchmart</string>
+  <string name="expo_splash_screen_resize_mode" translatable="false">contain</string>
+</resources>

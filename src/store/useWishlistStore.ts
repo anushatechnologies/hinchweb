@@ -20,6 +20,11 @@ export const useWishlistStore = create<WishlistState>((set, get) => ({
     set({ isLoading: true });
     try {
       const items = await wishlistApi.getWishlist();
+      const hasToken = Boolean(localStorage.getItem('hinchmart_auth_token'));
+      if (!hasToken && (!Array.isArray(items) || items.length === 0) && get().items.length > 0) {
+        set({ isLoading: false });
+        return;
+      }
       set({ items: Array.isArray(items) ? items : [], isLoading: false });
     } catch (err) {
       console.warn('Failed to fetch wishlist:', err);

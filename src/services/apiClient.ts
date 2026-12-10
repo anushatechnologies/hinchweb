@@ -190,11 +190,29 @@ apiClient.interceptors.response.use(
     }
 
     const respData = error.response?.data as any;
+    const isNetworkDown =
+      !error.response ||
+      (typeof navigator !== 'undefined' && navigator.onLine === false) ||
+      error.code === 'ERR_NETWORK' ||
+      error.code === 'ECONNABORTED';
+
+    if (isNetworkDown && typeof window !== 'undefined') {
+      window.dispatchEvent(
+        new CustomEvent('hinchmart:network-error', {
+          detail: {
+            offline: typeof navigator !== 'undefined' ? !navigator.onLine : false,
+            message: 'Unable to reach HinchMart servers. Check your internet connection.',
+          },
+        })
+      );
+    }
+
     const normalizedError: ApiErrorResponse = {
-      message:
-        respData?.message ||
-        error.message ||
-        'An unexpected network error occurred. Please try again.',
+      message: isNetworkDown
+        ? 'Network connection unavailable. Please check your internet connection and try again.'
+        : respData?.message ||
+          error.message ||
+          'An unexpected network error occurred. Please try again.',
       statusCode: status,
       errors: respData?.errors,
       error: respData?.error,

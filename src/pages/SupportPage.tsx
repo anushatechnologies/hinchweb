@@ -3,7 +3,9 @@ import { useSearchParams, Link } from 'react-router-dom';
 import { supportApi } from '../api/supportApi';
 import { orderApi } from '../api/orderApi';
 import { useAuthStore } from '../store/useAuthStore';
+import { useAuthModalStore } from '../store/useAuthModalStore';
 import { useToastStore } from '../store/useToastStore';
+import { isNativePlatform } from '../services/capacitorService';
 import type {
   SupportTicket,
   TicketCategory,
@@ -25,17 +27,26 @@ import {
   Paperclip,
   Package,
   X,
-  HelpCircle,
   ExternalLink,
+  ArrowLeft,
+  PhoneCall,
+  Mail,
+  ChevronRight,
+  FileQuestion,
+  Smartphone,
 } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 
 export const SupportPage: React.FC = () => {
+  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const initialOrderId = searchParams.get('orderId');
   const initialTicketId = searchParams.get('ticketId');
 
   const { user, isAuthenticated } = useAuthStore();
+  const { openAuthModal } = useAuthModalStore();
   const { showToast } = useToastStore();
+  const [isFaqOpen, setIsFaqOpen] = useState(false);
 
   const [tickets, setTickets] = useState<SupportTicket[]>([]);
   const [selectedTicket, setSelectedTicket] = useState<SupportTicket | null>(null);
@@ -251,92 +262,229 @@ export const SupportPage: React.FC = () => {
   };
 
   return (
-    <div className="max-w-[1720px] w-full mx-auto px-4 sm:px-8 lg:px-12 py-8 space-y-6">
-      {/* 1. Header Banner */}
-      <div className="bg-gradient-to-r from-industrial-950 via-slate-900 to-industrial-950 rounded-3xl p-6 sm:p-8 text-white border border-industrial-800 shadow-2xl flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-        <div className="flex items-start gap-4">
-          <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-brand-500 to-brand-700 text-white flex items-center justify-center font-black text-2xl shadow-xl shadow-brand-600/30 shrink-0">
-            <LifeBuoy className="w-7 h-7" />
+    <div className="min-h-screen bg-[#F5F7F8] pb-20 md:pb-16">
+      {/* Unified Play Store Top Header (Mobile, Tablet & Web) */}
+      <header className="bg-white border-b border-[#E2E8F0] sticky top-0 z-30 safe-area-top shadow-2xs">
+        <div className="max-w-5xl mx-auto px-3.5 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <button
+              type="button"
+              onClick={() => navigate(-1)}
+              aria-label="Go back"
+              className="w-9 h-9 -ml-1 rounded-full flex items-center justify-center text-[#0F172A] hover:bg-gray-100 cursor-pointer shrink-0"
+            >
+              <ArrowLeft className="w-5 h-5" />
+            </button>
+            <div className="min-w-0">
+              <h1 className="text-base sm:text-lg font-extrabold text-[#0F172A] leading-tight truncate">
+                Help &amp; Support
+              </h1>
+              <p className="text-[11px] sm:text-xs text-[#64748B] truncate">
+                24/7 Procurement Assistance
+              </p>
+            </div>
           </div>
-          <div className="space-y-1">
-            <h1 className="text-xl sm:text-2xl font-black text-white">
-              Enterprise Support & Help Desk
-            </h1>
-            <p className="text-xs text-industrial-400">
-              Direct resolution desk for delivery timelines, weighbridge MTC, invoicing, payments, and site logistics.
+
+          {!isNativePlatform() && (
+            <a
+              href="https://play.google.com/store/apps/details?id=com.hinch"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#ECFDF0] border border-[#BBF7D0] text-[#07852B] hover:bg-[#DCFCE7] text-[11px] font-bold transition-colors shrink-0"
+            >
+              <Smartphone className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Play Store App</span>
+              <span className="sm:hidden">App</span>
+              <ExternalLink className="w-3 h-3" />
+            </a>
+          )}
+        </div>
+      </header>
+
+      <div className="max-w-5xl mx-auto px-3.5 sm:px-6 lg:px-8 pt-4 sm:pt-6 space-y-4 sm:space-y-5">
+        {/* Instant Phone Assistance + Quick Email / FAQ Grid (Play Store HelpSupportScreen) */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+          {/* Instant Assistance Card */}
+          <div className="bg-white rounded-2xl border border-[#E2E8F0] p-4 sm:p-5 shadow-[0_2px_8px_rgba(16,44,80,0.04)] flex flex-col justify-between gap-3.5">
+            <div className="flex items-start gap-3">
+              <div className="w-11 h-11 rounded-xl bg-[#DCFCE7] text-[#078B01] flex items-center justify-center shrink-0">
+                <PhoneCall className="w-5 h-5" />
+              </div>
+              <div>
+                <h2 className="text-sm sm:text-base font-extrabold text-[#0F172A]">
+                  Need Instant Assistance?
+                </h2>
+                <p className="text-xs text-[#64748B] mt-0.5 leading-snug">
+                  Our dedicated procurement desk is active 24/7.
+                </p>
+              </div>
+            </div>
+            <a
+              href="tel:+918688966666"
+              className="w-full py-3 px-4 rounded-xl bg-[#078B01] hover:bg-[#067401] text-white font-bold text-xs flex items-center justify-center gap-2 shadow-sm transition-colors"
+            >
+              <PhoneCall className="w-4 h-4" />
+              <span>Call Us Now: +91 86889 66666</span>
+              <ChevronRight className="w-4 h-4 ml-auto" />
+            </a>
+          </div>
+
+          {/* Email & FAQ Action Cards */}
+          <div className="bg-white rounded-2xl border border-[#E2E8F0] divide-y divide-gray-100 overflow-hidden shadow-[0_2px_8px_rgba(16,44,80,0.04)]">
+            <a
+              href="mailto:info@hinchmart.com?subject=HINCH%20MART%20Support%20Inquiry"
+              className="px-4 py-3.5 flex items-center justify-between gap-3 hover:bg-gray-50 transition-colors"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-xl bg-[#EFF6FF] text-[#2563EB] flex items-center justify-center shrink-0">
+                  <Mail className="w-5 h-5" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-sm font-bold text-[#0F172A]">Email Support Desk</div>
+                  <div className="text-[11px] text-[#64748B] truncate">info@hinchmart.com</div>
+                </div>
+              </div>
+              <ChevronRight className="w-4.5 h-4.5 text-gray-400 shrink-0" />
+            </a>
+
+            <button
+              type="button"
+              onClick={() => setIsFaqOpen((p) => !p)}
+              className="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-gray-50 cursor-pointer transition-colors"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-xl bg-[#DCFCE7] text-[#078B01] flex items-center justify-center shrink-0">
+                  <FileQuestion className="w-5 h-5" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-sm font-bold text-[#0F172A]">Frequently Asked Questions</div>
+                  <div className="text-[11px] text-[#64748B] truncate">
+                    Orders, payments &amp; delivery answers
+                  </div>
+                </div>
+              </div>
+              <ChevronRight
+                className={`w-4.5 h-4.5 text-gray-400 shrink-0 transition-transform ${
+                  isFaqOpen ? 'rotate-90' : ''
+                }`}
+              />
+            </button>
+
+            {isFaqOpen && (
+              <div className="px-4 py-3 bg-[#F8FAFC] space-y-2.5 text-xs text-[#475569]">
+                <div>
+                  <div className="font-bold text-[#0F172A]">How do I get GST Tax Invoices?</div>
+                  <p className="mt-0.5">
+                    All dispatched orders include downloadable GST e-invoices under My Account → Tax Invoices.
+                  </p>
+                </div>
+                <div>
+                  <div className="font-bold text-[#0F172A]">Is 24-Hour Express Delivery available?</div>
+                  <p className="mt-0.5">
+                    Yes, for serviceable Hyderabad pincodes marked with the 24H Express badge.
+                  </p>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Procurement Tickets Desk Header Row (Responsive for Mobile, Tablet & Web) */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+          <div>
+            <h2 className="text-base sm:text-lg font-extrabold text-[#0F172A]">
+              Procurement Tickets Desk
+            </h2>
+            <p className="text-xs text-[#64748B]">
+              Official resolution tracking with Hinch Mart logistics.
             </p>
           </div>
-        </div>
-
-        <button
-          onClick={() => setIsModalOpen(true)}
-          className="px-5 py-3 bg-brand-600 hover:bg-brand-500 text-white rounded-xl font-bold text-xs shadow-lg shadow-brand-600/30 flex items-center gap-2 transition-all active:scale-98 cursor-pointer shrink-0"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Raise New Support Ticket</span>
-        </button>
-      </div>
-
-      {/* 2. Metrics & Search Filter Bar */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
-        {/* Status Filter Tabs */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs font-bold">
-          {(['ALL', 'OPEN', 'IN_PROGRESS', 'RESOLVED', 'CLOSED'] as const).map((tab) => (
+          <div className="flex items-center gap-2 shrink-0">
             <button
-              key={tab}
-              onClick={() => setStatusFilter(tab)}
-              className={`px-3 py-1.5 rounded-xl transition-all cursor-pointer whitespace-nowrap ${
-                statusFilter === tab
-                  ? 'bg-industrial-900 text-white shadow-sm'
-                  : 'bg-white text-industrial-600 hover:bg-industrial-100 border border-industrial-200'
-              }`}
+              type="button"
+              onClick={() => {
+                if (!isAuthenticated) openAuthModal();
+                else loadTickets();
+              }}
+              className="px-3.5 py-2 rounded-xl border border-[#E2E8F0] bg-white hover:bg-gray-50 text-xs font-bold text-[#0F172A] cursor-pointer inline-flex items-center gap-1.5"
             >
-              {tab.replace('_', ' ')}
+              <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
+              <span>View All</span>
             </button>
-          ))}
+            <button
+              type="button"
+              onClick={() => {
+                if (!isAuthenticated) openAuthModal();
+                else setIsModalOpen(true);
+              }}
+              className="px-3.5 py-2 rounded-xl bg-[#078B01] hover:bg-[#067401] text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-xs"
+            >
+              <Plus className="w-4 h-4" />
+              <span>New Ticket</span>
+            </button>
+          </div>
         </div>
 
-        {/* Search Box & Refresh */}
-        <div className="flex items-center gap-2">
-          <div className="relative flex-1 sm:w-64">
-            <Search className="w-4 h-4 text-industrial-400 absolute left-3 top-1/2 -translate-y-1/2" />
+        {/* Status Tabs & Search Filter Bar */}
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 text-xs font-bold">
+            {(['ALL', 'OPEN', 'IN_PROGRESS', 'RESOLVED', 'CLOSED'] as const).map((tab) => (
+              <button
+                key={tab}
+                type="button"
+                onClick={() => setStatusFilter(tab)}
+                className={`px-3 py-1.5 rounded-xl transition-all cursor-pointer whitespace-nowrap border ${
+                  statusFilter === tab
+                    ? 'bg-[#078B01] border-[#078B01] text-white shadow-2xs'
+                    : 'bg-white text-[#64748B] hover:text-[#0F172A] border-[#E2E8F0]'
+                }`}
+              >
+                {tab.replace('_', ' ')}
+              </button>
+            ))}
+          </div>
+
+          <div className="relative flex-1 sm:max-w-xs">
+            <Search className="w-4 h-4 text-[#94A3B8] absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               placeholder="Search by ticket # or subject..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-9 pr-3 py-2 bg-white border border-industrial-200 rounded-xl text-xs text-industrial-900 placeholder:text-industrial-400 focus:outline-none focus:ring-2 focus:ring-brand-500"
+              className="w-full pl-9 pr-3 py-2 bg-white border border-[#E2E8F0] rounded-xl text-xs text-[#0F172A] placeholder:text-[#94A3B8] focus:outline-none focus:border-[#078B01]"
             />
           </div>
-
-          <button
-            onClick={loadTickets}
-            title="Refresh Tickets"
-            className="p-2 bg-white hover:bg-industrial-100 border border-industrial-200 rounded-xl text-industrial-600 transition-colors cursor-pointer"
-          >
-            <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
-          </button>
         </div>
-      </div>
 
-      {/* 3. Main Workspace: Tickets Master-Detail View */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 min-h-[600px]">
-        {/* Left Column: Tickets List (5 cols) */}
-        <div className="lg:col-span-5 space-y-3">
-          {isLoading && tickets.length === 0 ? (
-            <div className="p-12 text-center text-xs text-industrial-500 bg-white rounded-3xl border border-industrial-200">
-              Loading support tickets from backend...
-            </div>
-          ) : filteredTickets.length === 0 ? (
-            <div className="p-12 text-center space-y-3 bg-white rounded-3xl border border-dashed border-industrial-200">
-              <div className="w-12 h-12 rounded-2xl bg-industrial-100 text-industrial-500 flex items-center justify-center mx-auto">
-                <HelpCircle className="w-6 h-6 text-brand-600" />
+        {/* Master-Detail Tickets Workspace */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 min-h-[380px]">
+          {/* Left Column: Tickets List (5 cols) */}
+          <div className="lg:col-span-5 space-y-3">
+            {isLoading && tickets.length === 0 ? (
+              <div className="p-10 text-center text-xs text-[#64748B] bg-white rounded-2xl border border-[#E2E8F0]">
+                Loading support tickets...
               </div>
-              <h4 className="font-bold text-sm text-industrial-900">No Support Tickets Found</h4>
-              <p className="text-xs text-industrial-500 max-w-xs mx-auto">
-                Need assistance with an order, invoice, or quote? Click "Raise New Support Ticket" to start an inquiry.
-              </p>
-            </div>
+            ) : filteredTickets.length === 0 ? (
+              <div className="p-8 sm:p-10 text-center space-y-3 bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_8px_rgba(16,44,80,0.04)]">
+                <div className="w-12 h-12 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0] text-[#94A3B8] flex items-center justify-center mx-auto">
+                  <Package className="w-6 h-6" />
+                </div>
+                <h4 className="font-extrabold text-sm text-[#0F172A]">No Open Tickets</h4>
+                <p className="text-xs text-[#64748B] max-w-xs mx-auto">
+                  Need help with a material delivery or freight logistics? Open a support ticket.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!isAuthenticated) openAuthModal();
+                    else setIsModalOpen(true);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] hover:bg-gray-100 text-xs font-bold text-[#0F172A] cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Raise New Inquiry</span>
+                </button>
+              </div>
           ) : (
             <div className="space-y-2.5 max-h-[750px] overflow-y-auto pr-1">
               {filteredTickets.map((ticket) => {
@@ -679,6 +827,7 @@ export const SupportPage: React.FC = () => {
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 };

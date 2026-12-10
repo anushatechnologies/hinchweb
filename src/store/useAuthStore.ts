@@ -107,6 +107,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
      * Verifies the stored JWT against GET /api/auth/me and loads the authoritative profile.
      */
     initAuth: async () => {
+      await tokenStorage.hydrateFromNative();
       const token = tokenStorage.getAccessToken();
       if (!token) {
         set({

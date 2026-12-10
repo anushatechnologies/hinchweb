@@ -157,9 +157,9 @@ describe('HinchMart Payment System & Flow Architecture Suite', () => {
 
     expect(postSpy).toHaveBeenCalledWith('/payments/verify', {
       orderId: 5001,
-      razorpayOrderId: 'order_OkW1x4r8a8pLzq',
-      razorpayPaymentId: 'pay_OkW2A7h4aBqKls',
-      razorpaySignature: '9ef4023b6b1b70744ebbf0ab2f150fbfd59ec347898516d03d37a1e0bca5c219',
+      razorpay_order_id: 'order_OkW1x4r8a8pLzq',
+      razorpay_payment_id: 'pay_OkW2A7h4aBqKls',
+      razorpay_signature: '9ef4023b6b1b70744ebbf0ab2f150fbfd59ec347898516d03d37a1e0bca5c219',
     });
 
     expect(result.status).toBe('CAPTURED');

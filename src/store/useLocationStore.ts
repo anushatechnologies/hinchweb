@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { locationApi } from '../api/locationApi';
+import { getDevicePosition } from '../services/capacitorService';
 import type { ReverseGeocodeLocationData } from '../types';
 
 interface LocationState {
@@ -87,53 +88,41 @@ export const useLocationStore = create<LocationState>((set) => ({
   },
 
   detectCurrentLocation: async (): Promise<ReverseGeocodeLocationData | null> => {
-    if (!navigator.geolocation) {
-      throw new Error('Geolocation is not supported by your browser');
-    }
-
     set({ isDetectingLocation: true });
 
-    return new Promise((resolve, reject) => {
-      navigator.geolocation.getCurrentPosition(
-        async (position) => {
-          try {
-            const { latitude, longitude } = position.coords;
-            const geo = await locationApi.reverseGeocode(latitude, longitude);
+    try {
+      const { latitude, longitude } = await getDevicePosition();
+      const geo = await locationApi.reverseGeocode(latitude, longitude);
 
+      set({
+        pincode: geo.pincode,
+        city: geo.city,
+        state: geo.state,
+        area: geo.area,
+        formattedAddress: geo.formattedAddress,
+        isInterState: geo.state !== 'Telangana',
+        isDetectingLocation: false,
+        isOpenModal: false,
+      });
+
+      // Check serviceability for the resolved pincode
+      if (geo.pincode) {
+        locationApi
+          .checkServiceability(geo.pincode)
+          .then((serv) => {
             set({
-              pincode: geo.pincode,
-              city: geo.city,
-              state: geo.state,
-              area: geo.area,
-              formattedAddress: geo.formattedAddress,
-              isInterState: geo.state !== 'Telangana',
-              isDetectingLocation: false,
-              isOpenModal: false,
+              serviceable: serv.serviceable,
+              estimatedDays: serv.estimatedDays,
+              isExpressAvailable: serv.isExpressAvailable,
             });
+          })
+          .catch(() => {});
+      }
 
-            // Check serviceability for the resolved pincode
-            if (geo.pincode) {
-              locationApi.checkServiceability(geo.pincode).then((serv) => {
-                set({
-                  serviceable: serv.serviceable,
-                  estimatedDays: serv.estimatedDays,
-                  isExpressAvailable: serv.isExpressAvailable,
-                });
-              }).catch(() => {});
-            }
-
-            resolve(geo);
-          } catch (err) {
-            set({ isDetectingLocation: false });
-            reject(err);
-          }
-        },
-        (error) => {
-          set({ isDetectingLocation: false });
-          reject(new Error(error.message || 'Unable to retrieve location'));
-        },
-        { timeout: 10000, enableHighAccuracy: true }
-      );
-    });
+      return geo;
+    } catch (err) {
+      set({ isDetectingLocation: false });
+      throw err;
+    }
   },
 }));

@@ -1,94 +1,139 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
-import { FileText, ArrowLeft } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import {
+  ArrowLeft,
+  FileText,
+} from 'lucide-react';
+
+const TERMS_SECTIONS = [
+  {
+    title: '1. Acceptance of Terms',
+    body: 'By creating an account or transacting on HINCH MART, you agree to abide by these B2B Platform Terms and Conditions, commercial logistics standards, and applicable domestic regulations.',
+  },
+  {
+    title: '2. Commercial Account Verification',
+    body: 'Users must maintain authentic business registration details (GSTIN, PAN, Entity details). HINCH MART verifies official tax identifiers prior to authorizing wholesale pricing tiers.',
+  },
+  {
+    title: '3. Orders, Quotations & RFQs',
+    body: 'Quotations submitted by verified manufacturers are binding for the agreed validity period. Purchase orders finalized through the application are dispatched according to published delivery timelines.',
+  },
+  {
+    title: '4. Equipment Rental Terms',
+    body: 'Rental machinery is inspected prior to site dispatch. Certified machine operators must be permitted designated site access. Return timelines and mobilization fees are governed by active rental agreements.',
+  },
+  {
+    title: '5. Payment & Settlement',
+    body: 'Payments processed via Bank Wire, RTGS/NEFT, Corporate Card, or Business Wallet balance are protected until delivery verification.',
+  },
+];
 
 export const TermsPage: React.FC = () => {
+  const navigate = useNavigate();
+
   return (
-    <div className="bg-industrial-50 min-h-screen py-10 px-4 sm:px-8 lg:px-12">
-      <div className="max-w-4xl mx-auto space-y-8">
-        {/* Breadcrumb & Navigation */}
-        <div className="flex items-center gap-2 text-xs text-industrial-500">
-          <Link to="/" className="hover:text-industrial-900 flex items-center gap-1">
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Home</span>
-          </Link>
-          <span>/</span>
-          <span className="font-semibold text-industrial-800">Terms & Conditions</span>
-        </div>
-
-        {/* Header Card */}
-        <div className="bg-gradient-to-r from-industrial-950 via-slate-900 to-industrial-950 rounded-3xl p-8 text-white border border-industrial-800 shadow-2xl space-y-3">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-500/20 text-brand-400 border border-brand-500/30 text-xs font-bold uppercase tracking-wide">
-            <FileText className="w-4 h-4" />
-            <span>Platform Terms of Use</span>
-          </div>
-          <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-white">
-            Terms & Conditions
-          </h1>
-          <p className="text-xs text-industrial-400">
-            Last Updated: August 22, 2026 • Governing B2B Industrial & Construction Procurement
-          </p>
-        </div>
-
-        {/* Content Body */}
-        <div className="bg-white rounded-3xl p-6 sm:p-10 border border-industrial-200 shadow-subtle space-y-8 text-xs sm:text-sm text-industrial-800 leading-relaxed font-sans">
-          <section className="space-y-3">
-            <h2 className="text-lg font-black text-industrial-950 border-b border-industrial-200 pb-2">
-              1. Acceptance of Terms
-            </h2>
-            <p>
-              By accessing or using the <strong>HinchMart</strong> procurement platform (operated by <strong>HinchMart Technologies Pvt Ltd</strong>), you agree to be bound by these Terms & Conditions, our Privacy Policy, and applicable Indian & international commercial trade laws.
-            </p>
-          </section>
-
-          <section className="space-y-3">
-            <h2 className="text-lg font-black text-industrial-950 border-b border-industrial-200 pb-2">
-              2. Commercial B2B Eligibility & Account Verification
-            </h2>
-            <p>
-              HinchMart is an enterprise B2B procurement marketplace designed for contractors, builders, industrial manufacturers, infrastructure developers, and corporate enterprises. Users must provide valid business details (such as GSTIN, PAN, Company Registration) for tax invoicing and credit line evaluation.
-            </p>
-          </section>
-
-          <section className="space-y-3">
-            <h2 className="text-lg font-black text-industrial-950 border-b border-industrial-200 pb-2">
-              3. Pricing, GST Invoicing & Input Tax Credit (ITC)
-            </h2>
-            <p>
-              All wholesale material rates (e.g. TMT Steel, Cement, Electrical Cables, Heavy Machinery) are quoted with transparent applicable GST rates (18%, 28%, etc.). Authentic GST tax e-invoices with valid IRN and QR codes are issued upon consignment dispatch for 100% compliant Input Tax Credit (ITC) claim.
-            </p>
-          </section>
-
-          <section className="space-y-3">
-            <h2 className="text-lg font-black text-industrial-950 border-b border-industrial-200 pb-2">
-              4. Logistics, Transit Fleet & Site Delivery
-            </h2>
-            <p>
-              Dispatches are carried out via verified heavy vehicle freight transit. Unloading at site and weighbridge slips are coordinated in accordance with purchase order terms and E-Way Bill documentation.
-            </p>
-          </section>
-
-          <section className="space-y-3">
-            <h2 className="text-lg font-black text-industrial-950 border-b border-industrial-200 pb-2">
-              5. Enterprise PayLater & Credit Facilities
-            </h2>
-            <p>
-              Credit lines (up to 45 days) are extended subject to KYC verification, credit underwriting, and timely settlement according to sanctioned revolving credit agreements.
-            </p>
-          </section>
-
-          <section className="space-y-4 pt-2">
-            <h2 className="text-lg font-black text-industrial-950 border-b border-industrial-200 pb-2">
-              6. Contact Information
-            </h2>
-            <div className="p-5 rounded-2xl bg-industrial-50 border border-industrial-200 space-y-2 text-xs">
-              <p className="font-bold text-industrial-950">HinchMart Platform Desk</p>
-              <p>Sirisampadha Arcade 1, 5th Floor, Gachibowli, Khajaguda, Hyderabad – 500008, Telangana, India</p>
-              <p>Website: <a href="https://www.hinchmart.com/" target="_blank" rel="noreferrer" className="text-brand-600 font-bold hover:underline">https://www.hinchmart.com/</a></p>
-              <p>Email: <a href="mailto:info@hinchmart.com" className="text-brand-600 font-bold hover:underline">info@hinchmart.com</a></p>
+    <div className="min-h-screen bg-[#F5F7F8] pb-20 md:pb-16">
+      {/* Unified Play Store Top Header (Mobile, Tablet & Web) */}
+      <header className="bg-white border-b border-[#E2E8F0] sticky top-0 z-30 safe-area-top shadow-2xs">
+        <div className="max-w-3xl mx-auto px-3.5 sm:px-6 py-3 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <button
+              type="button"
+              onClick={() => navigate(-1)}
+              aria-label="Go back"
+              className="w-9 h-9 -ml-1 rounded-full flex items-center justify-center text-[#0F172A] hover:bg-gray-100 shrink-0 cursor-pointer"
+            >
+              <ArrowLeft className="w-5 h-5" />
+            </button>
+            <div className="min-w-0">
+              <h1 className="text-base sm:text-lg font-extrabold text-[#0F172A] truncate">
+                Terms &amp; Conditions
+              </h1>
+              <p className="text-[11px] sm:text-xs text-[#64748B] truncate">
+                Commercial Trade Policies
+              </p>
             </div>
-          </section>
+          </div>
         </div>
+      </header>
+
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 pt-5 sm:pt-7 space-y-4">
+        {/* Hero Intro Banner */}
+        <div className="rounded-3xl bg-gradient-to-r from-[#102C50] via-[#133863] to-[#07852B] p-5 sm:p-7 text-white shadow-[0_10px_28px_rgba(16,44,80,0.16)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-4 min-w-0">
+            <div className="w-12 h-12 rounded-2xl bg-white/15 backdrop-blur-xs border border-white/20 flex items-center justify-center shrink-0">
+              <FileText className="w-6 h-6 text-white" />
+            </div>
+            <div className="min-w-0">
+              <h2 className="text-base sm:text-xl font-black tracking-tight">
+                HINCH MART Terms &amp; Conditions
+              </h2>
+              <p className="text-xs sm:text-sm text-white/80 mt-0.5">
+                Commercial Trade &amp; B2B Procurement Policies
+              </p>
+            </div>
+          </div>
+          <span className="self-start sm:self-center px-3 py-1 rounded-full bg-white/15 border border-white/20 text-[11px] font-bold text-white/95 shrink-0">
+            Effective 2026
+          </span>
+        </div>
+
+        {/* Terms Section Cards */}
+        <div className="space-y-3">
+          {TERMS_SECTIONS.map((sec, idx) => (
+            <section
+              key={sec.title}
+              className="bg-white rounded-2xl border border-[#E2E8F0] hover:border-[#07852B]/30 transition-colors p-4 sm:p-5 shadow-[0_2px_8px_rgba(16,44,80,0.03)] flex items-start gap-3.5"
+            >
+              <span className="w-8 h-8 rounded-xl bg-[#ECFDF0] border border-[#BBF7D0] text-[#07852B] text-xs font-black flex items-center justify-center shrink-0 mt-0.5">
+                {String(idx + 1).padStart(2, '0')}
+              </span>
+              <div className="space-y-1.5 min-w-0">
+                <h3 className="text-sm sm:text-[15px] font-extrabold text-[#102C50]">
+                  {sec.title.replace(/^\d+\.\s*/, '')}
+                </h3>
+                <p className="text-xs sm:text-[13px] text-[#475569] leading-relaxed">{sec.body}</p>
+              </div>
+            </section>
+          ))}
+        </div>
+
+        {/* Contact Information */}
+        <section className="bg-white rounded-2xl border border-[#E2E8F0] p-4 sm:p-5 shadow-[0_2px_8px_rgba(16,44,80,0.03)] flex items-start gap-3.5 text-xs">
+          <span className="w-8 h-8 rounded-xl bg-[#ECFDF0] border border-[#BBF7D0] text-[#07852B] text-xs font-black flex items-center justify-center shrink-0 mt-0.5">
+            06
+          </span>
+          <div className="flex-1 space-y-2.5 min-w-0">
+            <h3 className="text-sm sm:text-[15px] font-extrabold text-[#102C50]">Contact Information</h3>
+            <div className="p-3.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] space-y-1.5 text-[#475569]">
+            <p className="font-bold text-[#0F172A]">HinchMart Platform Desk</p>
+            <p>
+              Sirisampadha Arcade 1, 5th Floor, Gachibowli, Khajaguda, Hyderabad – 500008,
+              Telangana, India
+            </p>
+            <p>
+              Website:{' '}
+              <a
+                href="https://www.hinchmart.com/"
+                target="_blank"
+                rel="noreferrer"
+                className="font-bold text-[#07852B] hover:underline"
+              >
+                https://www.hinchmart.com/
+              </a>
+            </p>
+            <p>
+              Email:{' '}
+              <a
+                href="mailto:support@hinchmart.com"
+                className="font-bold text-[#07852B] hover:underline"
+              >
+                support@hinchmart.com
+              </a>
+            </p>
+          </div>
+          </div>
+        </section>
       </div>
     </div>
   );

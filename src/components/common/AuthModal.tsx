@@ -4,6 +4,8 @@ import { useAuthModalStore } from '../../store/useAuthModalStore';
 import { useToastStore } from '../../store/useToastStore';
 import { mapBackendUser } from '../../api/authApi';
 import { tokenStorage } from '../../services/tokenStorage';
+import { isNativePlatform } from '../../services/capacitorService';
+import { OtpInput } from './OtpInput';
 import {
   isFirebaseConfigured,
   createRecaptchaVerifier,
@@ -17,12 +19,8 @@ import {
   X,
   ArrowRight,
   ShieldCheck,
-  Building2,
-  KeyRound,
   CheckCircle2,
   AlertCircle,
-  UserCheck,
-  Smartphone,
   UserPlus,
 } from 'lucide-react';
 
@@ -51,6 +49,50 @@ export const AuthModal: React.FC = () => {
   const [confirmationResult, setConfirmationResult] = useState<ConfirmationResult | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [resendCooldown, setResendCooldown] = useState(0);
+
+  useEffect(() => {
+    if (otpStep !== 'verify' || resendCooldown <= 0) return;
+    const timer = setInterval(() => {
+      setResendCooldown((prev) => (prev > 0 ? prev - 1 : 0));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [otpStep, resendCooldown]);
+
+  const maskPhone = (phone: string) => {
+    const raw = phone || '';
+    const digits = raw.replace(/\D/g, '');
+    if (digits.length <= 4) return raw;
+    const last4 = digits.slice(-4);
+    const prefix = raw.startsWith('+') ? raw.slice(0, 3) : '+91';
+    return `${prefix} ******${last4}`;
+  };
+
+  const handleResendOtp = async () => {
+    const targetPhone = profilePhone || identifier;
+    if (isSubmitting || resendCooldown > 0 || !targetPhone) return;
+    setIsSubmitting(true);
+    setErrorMessage(null);
+    try {
+      const verifier = isNativePlatform()
+        ? null
+        : createRecaptchaVerifier('recaptcha-container', { size: 'invisible' });
+      if (!isNativePlatform() && !verifier) {
+        throw new Error('Unable to initialize reCAPTCHA verifier.');
+      }
+      const confirmation = await sendFirebasePhoneOtp(targetPhone, verifier!);
+      setConfirmationResult(confirmation);
+      setOtpCode('');
+      setResendCooldown(30);
+      showToast('success', `New verification code sent to ${maskPhone(targetPhone)}`, 'OTP Resent');
+    } catch (err: any) {
+      const msg = getFriendlyFirebaseErrorMessage(err);
+      setErrorMessage(msg);
+      showToast('error', msg, 'OTP Error');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
   // Profile & Registration Form State
   const [profileName, setProfileName] = useState('');
@@ -61,6 +103,7 @@ export const AuthModal: React.FC = () => {
 
   // Sync initial mode & phone when modal opens
   useEffect(() => {
+    console.info('[AuthModal] mount/open effect, isOpen:', isOpen);
     if (isOpen) {
       if (initialMode === 'register') {
         setOtpStep('register');
@@ -75,7 +118,14 @@ export const AuthModal: React.FC = () => {
         }
       }
     }
+    return () => {
+      console.info('[AuthModal] cleanup/unmount');
+    };
   }, [isOpen, initialMode, initialPhone]);
+
+  useEffect(() => {
+    console.info('[AuthModal] otpStep changed:', otpStep);
+  }, [otpStep]);
 
   if (!isOpen) return null;
 
@@ -142,16 +192,14 @@ export const AuthModal: React.FC = () => {
         return;
       }
 
-      // Step 4 in flow: Check if phone number exists in backend
+      // Step 4 in flow: Check phone with backend; redirect new users to register
       try {
         const phoneCheck = await checkPhone(formattedPhone);
-
-        // If phone does not exist, directly navigate to the registration form
         if (phoneCheck.exists === false) {
           setProfilePhone(formattedPhone);
           setOtpStep('register');
           setIsSubmitting(false);
-          showToast('info', `No registered account found for ${formattedPhone}. Directing to sign up...`, 'New User Registration');
+          showToast('info', 'Please enter your name to complete registration.', 'New User');
           return;
         }
       } catch {
@@ -167,18 +215,22 @@ export const AuthModal: React.FC = () => {
         return;
       }
 
-      const verifier = createRecaptchaVerifier('recaptcha-container', { size: 'invisible' });
-      if (!verifier) {
+      console.info('[AuthModal] calling sendFirebasePhoneOtp');
+      const verifier = isNativePlatform()
+        ? null
+        : createRecaptchaVerifier('recaptcha-container', { size: 'invisible' });
+      if (!isNativePlatform() && !verifier) {
         throw new Error('Unable to initialize reCAPTCHA verifier for phone authentication.');
       }
 
-      const confirmation = await sendFirebasePhoneOtp(formattedPhone, verifier);
+      const confirmation = await sendFirebasePhoneOtp(formattedPhone, verifier!);
+      console.info('[AuthModal] sendFirebasePhoneOtp resolved -> otpStep = verify');
 
       setConfirmationResult(confirmation);
       setProfilePhone(formattedPhone);
       setOtpStep('verify');
       setOtpCode('');
-      showToast('success', `Verification code sent via SMS to ${formattedPhone}`, 'OTP Sent');
+      showToast('success', 'Verification code sent via SMS', 'OTP Sent');
     } catch (err: any) {
       clearRecaptchaVerifier();
       const friendlyMsg = getFriendlyFirebaseErrorMessage(err);
@@ -197,8 +249,8 @@ export const AuthModal: React.FC = () => {
     if (isSubmitting) return;
     setErrorMessage(null);
 
-    if (!profileName.trim() || !profileEmail.trim()) {
-      showToast('error', 'Full Name and Work Email are required for registration.', 'Required Fields');
+    if (profileName.trim().length < 2) {
+      showToast('error', 'Full Name must be at least 2 characters.', 'Required Field');
       return;
     }
 
@@ -230,18 +282,22 @@ export const AuthModal: React.FC = () => {
         return;
       }
 
-      const verifier = createRecaptchaVerifier('recaptcha-container', { size: 'invisible' });
-      if (!verifier) {
+      console.info('[AuthModal] calling sendFirebasePhoneOtp');
+      const verifier = isNativePlatform()
+        ? null
+        : createRecaptchaVerifier('recaptcha-container', { size: 'invisible' });
+      if (!isNativePlatform() && !verifier) {
         throw new Error('Unable to initialize reCAPTCHA verifier for phone authentication.');
       }
 
-      const confirmation = await sendFirebasePhoneOtp(formattedPhone, verifier);
+      const confirmation = await sendFirebasePhoneOtp(formattedPhone, verifier!);
+      console.info('[AuthModal] sendFirebasePhoneOtp resolved -> otpStep = verify');
 
       setConfirmationResult(confirmation);
       setProfilePhone(formattedPhone);
       setOtpStep('verify');
       setOtpCode('');
-      showToast('success', `Verification code sent via SMS to ${formattedPhone}`, 'OTP Sent');
+      showToast('success', 'Verification code sent via SMS', 'OTP Sent');
     } catch (err: any) {
       clearRecaptchaVerifier();
       const friendlyMsg = getFriendlyFirebaseErrorMessage(err);
@@ -439,33 +495,26 @@ export const AuthModal: React.FC = () => {
           <X className="w-5 h-5" />
         </button>
 
-        {/* Modal Header */}
-        <div className="bg-gradient-to-r from-industrial-950 via-slate-900 to-industrial-950 p-6 text-white text-center relative overflow-hidden">
-          <div className="flex justify-center mb-3">
-            <div className="bg-white/10 backdrop-blur-md p-3 rounded-2xl border border-white/15 shadow-inner">
-              {otpStep === 'register' ? (
-                <UserPlus className="w-8 h-8 text-brand-400" />
-              ) : otpStep === 'complete-profile' ? (
-                <UserCheck className="w-8 h-8 text-emerald-400" />
-              ) : (
-                <Building2 className="w-8 h-8 text-brand-400" />
-              )}
-            </div>
-          </div>
-
-          <h3 className="text-xl font-black tracking-tight text-white">
+        {/* Modal Header matching Play Store LoginScreen */}
+        <div className="bg-[#F6F8FC] px-6 pt-6 pb-5 text-center border-b border-[#E2E8F0]">
+          <img
+            src="/logo-vertical.png"
+            alt="HINCH MART"
+            className="h-16 w-auto mx-auto object-contain mb-2"
+          />
+          <h3 className="text-xl font-black tracking-tight text-[#0F172A]">
             {otpStep === 'register'
-              ? 'New Buyer Registration'
+              ? 'Create Account'
               : otpStep === 'complete-profile'
               ? 'Complete Buyer Profile'
-              : 'HinchMart Enterprise Procurement'}
+              : 'Welcome Back!'}
           </h3>
-          <p className="text-xs text-industrial-300 mt-1">
+          <p className="text-xs text-[#64748B] mt-1">
             {otpStep === 'register'
-              ? 'Create a verified procurement account for wholesale pricing'
+              ? 'Register for wholesale pricing & GST invoices'
               : otpStep === 'complete-profile'
-              ? 'Enter legal name and work email to finalize account activation'
-              : 'Secure B2B authentication with Firebase & HinchMart JWT tokens'}
+              ? 'Enter legal name and email to finalize account activation'
+              : 'Good to see you again. Let’s get you signed in.'}
           </p>
         </div>
 
@@ -509,21 +558,6 @@ export const AuthModal: React.FC = () => {
 
               <div className="space-y-1">
                 <label className="font-bold text-industrial-800 flex items-center justify-between">
-                  <span>Business Work Email *</span>
-                  <span className="text-[10px] text-red-500 font-semibold">Required</span>
-                </label>
-                <input
-                  type="email"
-                  required
-                  placeholder="name@company.com"
-                  value={profileEmail}
-                  onChange={(e) => setProfileEmail(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-industrial-50 border border-industrial-300 rounded-xl text-xs text-industrial-900 font-medium focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white"
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label className="font-bold text-industrial-800 flex items-center justify-between">
                   <span>10-Digit Mobile Number *</span>
                   <span className="text-[10px] text-red-500 font-semibold">SMS OTP Verification</span>
                 </label>
@@ -537,29 +571,6 @@ export const AuthModal: React.FC = () => {
                     setIdentifier(e.target.value);
                   }}
                   className="w-full px-3.5 py-2.5 bg-industrial-50 border border-industrial-300 rounded-xl text-xs font-mono text-industrial-900 font-medium focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white"
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label className="font-bold text-industrial-800">Company Name (Optional)</label>
-                <input
-                  type="text"
-                  placeholder="e.g. Infrastructure & Projects Pvt Ltd"
-                  value={profileCompany}
-                  onChange={(e) => setProfileCompany(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-industrial-50 border border-industrial-300 rounded-xl text-xs text-industrial-900 font-medium focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white"
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label className="font-bold text-industrial-800">Company GSTIN (Optional)</label>
-                <input
-                  type="text"
-                  maxLength={15}
-                  placeholder="15-digit GSTIN"
-                  value={profileGstin}
-                  onChange={(e) => setProfileGstin(e.target.value.toUpperCase())}
-                  className="w-full px-3.5 py-2.5 bg-industrial-50 border border-industrial-300 rounded-xl text-xs font-mono text-industrial-900 font-medium uppercase focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white"
                 />
               </div>
 
@@ -706,26 +717,38 @@ export const AuthModal: React.FC = () => {
               </div>
             </form>
           ) : otpStep === 'send' ? (
-            /* Phone Input Step */
+            /* Phone Input Step matching Play Store LoginScreen */
             <form onSubmit={handleSendOtp} className="space-y-4 text-xs">
+              <div>
+                <div className="text-base font-extrabold text-[#0F172A]">Login to your account</div>
+                <div className="w-9 h-1 bg-[#078B01] rounded-full mt-1" />
+              </div>
+
               <div className="space-y-1.5">
-                <label className="font-bold text-industrial-800 flex items-center justify-between">
-                  <span>10-Digit Mobile Number</span>
-                  <span className="text-[10px] text-industrial-400 font-normal">SMS OTP Verification</span>
+                <label className="font-bold text-[#334155] flex items-center justify-between">
+                  <span>Mobile Number</span>
+                  <span className="text-[10px] text-[#64748B] font-normal">SMS OTP Verification</span>
                 </label>
-                <div className="relative">
+                <div className="flex items-center h-12 rounded-xl border border-[#CBD5E1] focus-within:border-[#078B01] bg-white overflow-hidden">
+                  <div className="h-full px-3 bg-[#EEF4FF] border-r border-[#E2E8F0] flex items-center gap-1.5 shrink-0">
+                    <span className="text-base">🇮🇳</span>
+                    <span className="text-xs font-bold text-[#0038A8]">+91</span>
+                  </div>
                   <input
                     type="tel"
                     required
-                    placeholder="10-digit mobile number"
+                    maxLength={10}
+                    placeholder="Enter 10-digit mobile number"
                     value={identifier}
                     onChange={(e) => {
-                      setIdentifier(e.target.value);
+                      setIdentifier(e.target.value.replace(/\D/g, '').slice(0, 10));
                       setPhoneExistsHint(null);
                     }}
-                    className="w-full pl-9 pr-4 py-3 bg-industrial-50 border border-industrial-300 rounded-xl text-xs text-industrial-900 font-medium focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white"
+                    className="flex-1 h-full px-3.5 text-sm text-[#0F172A] placeholder:text-[#94A3B8] focus:outline-none bg-transparent"
                   />
-                  <Smartphone className="w-4 h-4 text-industrial-400 absolute left-3 top-3.5" />
+                  {identifier.replace(/\D/g, '').length === 10 && (
+                    <CheckCircle2 className="w-4.5 h-4.5 text-[#16A34A] mr-3 shrink-0" />
+                  )}
                 </div>
               </div>
 
@@ -749,15 +772,15 @@ export const AuthModal: React.FC = () => {
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="flex-1 py-3.5 bg-brand-600 hover:bg-brand-500 text-white rounded-xl font-black text-xs shadow-lg shadow-brand-600/30 flex items-center justify-center gap-2 transition-all disabled:opacity-50 cursor-pointer"
+                  className="flex-1 py-3.5 bg-[#078B01] hover:bg-[#066F24] text-white rounded-lg font-bold text-xs tracking-wide shadow-sm flex items-center justify-center gap-2 transition-all disabled:opacity-50 cursor-pointer"
                 >
-                  <span>{isSubmitting ? 'Sending Firebase OTP...' : isDummyPhone(identifier) ? 'Continue with Dummy OTP' : 'Send 6-Digit OTP'}</span>
+                  <span>{isSubmitting ? 'Sending OTP...' : isDummyPhone(identifier) ? 'CONTINUE WITH DUMMY OTP' : 'LOGIN WITH OTP'}</span>
                   <ArrowRight className="w-4 h-4" />
                 </button>
                 <button
                   type="button"
                   onClick={handleClose}
-                  className="px-4 py-3.5 border border-industrial-300 hover:bg-industrial-100 text-industrial-700 rounded-xl font-bold text-xs transition-colors cursor-pointer"
+                  className="px-4 py-3.5 border border-[#CBD5E1] hover:bg-gray-50 text-[#334155] rounded-lg font-bold text-xs transition-colors cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -767,9 +790,9 @@ export const AuthModal: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleNavigateToSignUp}
-                  className="text-brand-600 hover:underline text-[11px] font-semibold cursor-pointer"
+                  className="text-[#078B01] hover:underline text-xs font-bold cursor-pointer"
                 >
-                  Don't have an account? Sign Up
+                  Don't have an account? Register Now
                 </button>
               </div>
             </form>
@@ -791,11 +814,11 @@ export const AuthModal: React.FC = () => {
                 <div>
                   <div>
                     {isDummyPhone(profilePhone || identifier) ? (
-                      <>Dummy Login Mode for <strong className="font-mono">{profilePhone || identifier}</strong></>
+                      <>Dummy Login Mode for <strong className="font-mono">{maskPhone(profilePhone || identifier)}</strong></>
                     ) : isFirebaseConfigured ? (
-                      <>OTP SMS sent to <strong className="font-mono">{profilePhone || identifier}</strong></>
+                      <>Code sent to <strong className="font-mono">{maskPhone(profilePhone || identifier)}</strong></>
                     ) : (
-                      <>Dev Mode: Test Code Pre-filled for <strong className="font-mono">{profilePhone || identifier}</strong></>
+                      <>Dev Mode: Test Code Pre-filled for <strong className="font-mono">{maskPhone(profilePhone || identifier)}</strong></>
                     )}
                   </div>
                   <div className={`text-[11px] mt-0.5 ${
@@ -812,29 +835,43 @@ export const AuthModal: React.FC = () => {
                 </div>
               </div>
 
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 <label className="font-bold text-industrial-800 flex items-center justify-between">
                   <span>Enter 6-Digit Verification Code</span>
                   <button
                     type="button"
-                    onClick={() => setOtpStep('send')}
-                    className="text-brand-600 hover:underline text-[11px] cursor-pointer"
+                    onClick={() => {
+                      setOtpCode('');
+                      setErrorMessage(null);
+                      setOtpStep('send');
+                    }}
+                    className="text-[#078B01] hover:underline text-[11px] font-bold cursor-pointer"
                   >
                     Change Number
                   </button>
                 </label>
-                <div className="relative">
-                  <input
-                    type="text"
-                    maxLength={6}
-                    required
-                    placeholder={isDummyPhone(profilePhone || identifier) ? DUMMY_OTP : "e.g. 123456"}
-                    value={otpCode}
-                    onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
-                    className="w-full pl-9 pr-4 py-3 bg-industrial-50 border border-industrial-300 rounded-xl text-sm font-mono font-bold tracking-widest text-industrial-950 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white"
-                  />
-                  <KeyRound className="w-4 h-4 text-industrial-400 absolute left-3 top-3.5" />
-                </div>
+                <OtpInput
+                  value={otpCode}
+                  onChange={setOtpCode}
+                  disabled={isSubmitting}
+                  hasError={Boolean(errorMessage)}
+                />
+              </div>
+
+              <div className="flex items-center justify-between text-[11px]">
+                <span className="text-industrial-500">Didn&apos;t receive the code?</span>
+                {resendCooldown > 0 ? (
+                  <span className="font-semibold text-industrial-500">Resend in {resendCooldown}s</span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleResendOtp}
+                    disabled={isSubmitting}
+                    className="font-bold text-[#078B01] hover:underline cursor-pointer disabled:opacity-50"
+                  >
+                    Resend OTP
+                  </button>
+                )}
               </div>
 
               <div className="flex gap-2.5">
@@ -861,13 +898,6 @@ export const AuthModal: React.FC = () => {
           <div id="recaptcha-container"></div>
 
           {/* Security Badges */}
-          <div className="pt-3 border-t border-industrial-100 flex items-center justify-between text-[10px] text-industrial-400">
-            <span className="flex items-center gap-1">
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-              256-Bit SSL Encrypted
-            </span>
-            <span>Firebase & HinchMart Secure Sync</span>
-          </div>
         </div>
       </div>
     </div>

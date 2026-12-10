@@ -1,42 +1,60 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { ShieldCheck, Globe, Calendar, ArrowLeft } from 'lucide-react';
 
 export const PrivacyPolicyPage: React.FC = () => {
-  return (
-    <div className="bg-industrial-50 min-h-screen py-10 px-4 sm:px-8 lg:px-12">
-      <div className="max-w-4xl mx-auto space-y-8">
-        {/* Breadcrumb & Navigation */}
-        <div className="flex items-center gap-2 text-xs text-industrial-500">
-          <Link to="/" className="hover:text-industrial-900 flex items-center gap-1">
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Home</span>
-          </Link>
-          <span>/</span>
-          <span className="font-semibold text-industrial-800">Privacy Policy</span>
-        </div>
+  const navigate = useNavigate();
 
-        {/* Header Card */}
-        <div className="bg-gradient-to-r from-industrial-950 via-slate-900 to-industrial-950 rounded-3xl p-8 text-white border border-industrial-800 shadow-2xl space-y-3">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-500/20 text-brand-400 border border-brand-500/30 text-xs font-bold uppercase tracking-wide">
-            <ShieldCheck className="w-4 h-4" />
-            <span>Official Policy</span>
+  return (
+    <div className="min-h-screen bg-[#F5F7F8] pb-20 md:pb-16">
+      {/* Unified Play Store Top Header (Mobile, Tablet & Web) */}
+      <header className="bg-white border-b border-[#E2E8F0] sticky top-0 z-30 safe-area-top shadow-2xs">
+        <div className="max-w-4xl mx-auto px-3.5 sm:px-6 py-3 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <button
+              type="button"
+              onClick={() => navigate(-1)}
+              aria-label="Go back"
+              className="w-9 h-9 -ml-1 rounded-full flex items-center justify-center text-[#0F172A] hover:bg-gray-100 shrink-0 cursor-pointer"
+            >
+              <ArrowLeft className="w-5 h-5" />
+            </button>
+            <div className="min-w-0">
+              <h1 className="text-base sm:text-lg font-extrabold text-[#0F172A] truncate">
+                Privacy Policy
+              </h1>
+              <p className="text-[11px] sm:text-xs text-[#64748B] truncate">
+                Data Protection &amp; Usage
+              </p>
+            </div>
           </div>
-          <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-white">
-            Privacy Policy
-          </h1>
-          <div className="flex flex-wrap items-center gap-4 text-xs text-industrial-400 pt-1">
-            <span className="flex items-center gap-1">
-              <Calendar className="w-3.5 h-3.5 text-brand-400" />
-              Effective Date: August 22, 2026
-            </span>
-            <span>•</span>
-            <span>Last Updated: August 22, 2026</span>
+        </div>
+      </header>
+
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 pt-5 sm:pt-7 space-y-4">
+        {/* Hero Intro Banner */}
+        <div className="rounded-3xl bg-gradient-to-r from-[#102C50] via-[#133863] to-[#07852B] p-5 sm:p-7 text-white shadow-[0_10px_28px_rgba(16,44,80,0.16)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-4 min-w-0">
+            <div className="w-12 h-12 rounded-2xl bg-white/15 backdrop-blur-xs border border-white/20 flex items-center justify-center shrink-0">
+              <ShieldCheck className="w-6 h-6 text-white" />
+            </div>
+            <div className="min-w-0">
+              <h2 className="text-base sm:text-xl font-black tracking-tight">
+                HINCH MART Privacy Policy
+              </h2>
+              <p className="text-xs sm:text-sm text-white/80 mt-0.5">
+                Enterprise Security Standards
+              </p>
+            </div>
           </div>
+          <span className="self-start sm:self-center inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 border border-white/20 text-[11px] font-bold text-white/95 shrink-0">
+            <Calendar className="w-3.5 h-3.5" />
+            <span>Effective: August 22, 2026</span>
+          </span>
         </div>
 
         {/* Content Container */}
-        <div className="bg-white rounded-3xl p-6 sm:p-10 border border-industrial-200 shadow-subtle space-y-8 text-xs sm:text-sm text-industrial-800 leading-relaxed font-sans">
+        <div className="bg-white rounded-2xl p-5 sm:p-7 border border-[#E2E8F0] shadow-[0_2px_8px_rgba(16,44,80,0.04)] space-y-7 text-xs sm:text-sm text-[#334155] leading-relaxed font-sans">
           
           {/* Section 1 */}
           <section className="space-y-3">
@@ -301,27 +319,25 @@ export const PrivacyPolicyPage: React.FC = () => {
             </h2>
             <p>For questions, requests, or concerns regarding this Privacy Policy or the handling of personal information, contact:</p>
             
-            <div className="p-5 rounded-2xl bg-industrial-900 text-white space-y-3">
-              <div className="font-black text-base text-brand-400">HinchMart</div>
+            <div className="p-4 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0] space-y-2">
+              <div className="font-black text-sm text-[#07852B]">HinchMart</div>
               
-              <div className="text-xs text-industrial-300 space-y-2 max-w-md">
-                <div className="font-bold text-white mb-1">Registered Corporate Office</div>
-                <p>Sirisampadha Arcade 1, 5th Floor,</p>
-                <p>Gachibowli, Khajaguda,</p>
-                <p>Hyderabad – 500008, Telangana, India</p>
-                <p className="pt-1 text-white">
+              <div className="text-xs text-[#475569] space-y-1.5 max-w-md">
+                <div className="font-bold text-[#0F172A]">Registered Corporate Office</div>
+                <p>Sirisampadha Arcade 1, 5th Floor, Gachibowli, Khajaguda, Hyderabad – 500008, Telangana, India</p>
+                <p className="pt-1">
                   Email:{' '}
-                  <a href="mailto:info@hinchmart.com" className="text-brand-400 font-bold hover:underline">
-                    info@hinchmart.com
+                  <a href="mailto:support@hinchmart.com" className="text-[#07852B] font-bold hover:underline">
+                    support@hinchmart.com
                   </a>
                 </p>
-                <p className="text-white">
+                <p>
                   Website:{' '}
                   <a
                     href="https://www.hinchmart.com/"
                     target="_blank"
                     rel="noreferrer"
-                    className="text-brand-400 font-bold hover:underline"
+                    className="text-[#07852B] font-bold hover:underline"
                   >
                     https://www.hinchmart.com/
                   </a>

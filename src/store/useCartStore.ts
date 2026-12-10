@@ -67,7 +67,7 @@ export const useCartStore = create<CartState>((set, get) => ({
         },
         product
       );
-      set({ cart: updatedCart, isLoading: false, isOpen: true });
+      set({ cart: updatedCart, isLoading: false, isOpen: false });
     } catch (error: any) {
       if (
         error?.statusCode === 409 ||
@@ -102,6 +102,7 @@ export const useCartStore = create<CartState>((set, get) => ({
       }
       console.warn('Failed to add item to backend cart:', error);
       set({ isLoading: false });
+      throw error;
     }
   },
 

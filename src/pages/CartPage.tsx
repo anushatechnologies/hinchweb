@@ -1,6 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useCartStore } from '../store/useCartStore';
+import { useAuthStore } from '../store/useAuthStore';
+import { useAuthModalStore } from '../store/useAuthModalStore';
+import { useLocationStore } from '../store/useLocationStore';
 import { formatINR } from '../utils/formatters';
 import { couponApi } from '../api/couponApi';
 import type { EligibleCoupon, CustomerDiscount, Coupon } from '../types';
@@ -9,24 +12,29 @@ import {
   Plus,
   Minus,
   ArrowRight,
-  ShieldCheck,
   Tag,
   ArrowLeft,
   Percent,
   CheckCircle2,
-  Sparkles,
-  AlertCircle,
   Award,
-  Store,
+  User,
+  LogIn,
+  UserPlus,
+  ShoppingBag,
+  MapPin,
 } from 'lucide-react';
 
 export const CartPage: React.FC = () => {
   const navigate = useNavigate();
   const { cart, updateQuantity, removeItem, clearCart, applyCoupon, removeCoupon, fetchCart } = useCartStore();
+  const { isAuthenticated, user } = useAuthStore();
+  const { openAuthModal } = useAuthModalStore();
+  const { city, state, openPincodeModal } = useLocationStore();
+  const isUserLoggedIn = Boolean(isAuthenticated && (user.id || user.phone || user.email));
 
   const [couponInput, setCouponInput] = useState('');
   const [couponMessage, setCouponMessage] = useState<{ text: string; isError: boolean } | null>(null);
-  const [eligibleCoupons, setEligibleCoupons] = useState<EligibleCoupon[]>([]);
+  const [, setEligibleCoupons] = useState<EligibleCoupon[]>([]);
   const [customerDiscounts, setCustomerDiscounts] = useState<CustomerDiscount[]>([]);
   const [allCoupons, setAllCoupons] = useState<Coupon[]>([]);
 
@@ -35,9 +43,9 @@ export const CartPage: React.FC = () => {
   }, [fetchCart]);
 
   useEffect(() => {
-    couponApi.getEligibleCoupons(cart.subtotal).then(setEligibleCoupons).catch(() => {});
-    couponApi.getCustomerDiscounts().then(setCustomerDiscounts).catch(() => {});
-    couponApi.getCoupons().then(setAllCoupons).catch(() => {});
+    couponApi.getEligibleCoupons(cart.subtotal).then(setEligibleCoupons).catch(() => { });
+    couponApi.getCustomerDiscounts().then(setCustomerDiscounts).catch(() => { });
+    couponApi.getCoupons().then(setAllCoupons).catch(() => { });
   }, [cart.subtotal]);
 
   const handleApplyCoupon = async (e: React.FormEvent) => {
@@ -55,59 +63,141 @@ export const CartPage: React.FC = () => {
 
   if (cart.items.length === 0) {
     return (
-      <div className="max-w-4xl mx-auto px-4 py-16 text-center space-y-6">
-        <div className="w-20 h-20 rounded-3xl bg-industrial-100 text-industrial-400 flex items-center justify-center mx-auto shadow-inner">
-          <span className="text-3xl">??</span>
+      <>
+        {/* Unified Play Store Empty / Guest Cart View (Mobile, Tablet & Web) */}
+        <div className="min-h-screen bg-[#f8fafc] flex flex-col">
+          <header className="bg-white border-b border-gray-200 px-4 py-3.5 flex items-center gap-3 safe-area-top">
+            <button
+              type="button"
+              onClick={() => navigate(-1)}
+              aria-label="Go back"
+              className="w-8 h-8 -ml-1 rounded-full flex items-center justify-center text-gray-800 hover:bg-gray-100 cursor-pointer"
+            >
+              <ArrowLeft className="w-5 h-5" />
+            </button>
+            <h1 className="text-lg font-black text-gray-950">My Cart</h1>
+          </header>
+
+          <div className="flex-1 flex flex-col items-center justify-center px-6 text-center space-y-4">
+            {!isUserLoggedIn ? (
+              <>
+                <div className="w-16 h-16 rounded-full bg-gray-100 border border-gray-200 text-gray-700 flex items-center justify-center">
+                  <User className="w-8 h-8" />
+                </div>
+                <div className="space-y-1.5">
+                  <h2 className="text-lg font-black text-gray-950">
+                    Login or Create an Account
+                  </h2>
+                  <p className="text-xs text-gray-500 max-w-xs leading-relaxed">
+                    Please log in or register to add products to your shopping cart and continue shopping.
+                  </p>
+                </div>
+                <div className="w-full max-w-xs space-y-2.5 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => openAuthModal()}
+                    className="w-full py-3 rounded-xl bg-[#07852B] hover:bg-[#14532d] text-white font-bold text-xs flex items-center justify-center gap-2 shadow-sm cursor-pointer"
+                  >
+                    <LogIn className="w-4 h-4" />
+                    <span>Login</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => openAuthModal()}
+                    className="w-full py-3 rounded-xl bg-white border border-gray-300 text-gray-900 font-bold text-xs flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <UserPlus className="w-4 h-4" />
+                    <span>Create Account</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => navigate('/')}
+                    className="w-full py-2 text-xs font-semibold text-gray-500 hover:text-gray-800 cursor-pointer"
+                  >
+                    Continue Browsing
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="w-16 h-16 rounded-full bg-gray-100 border border-gray-200 text-gray-400 flex items-center justify-center">
+                  <ShoppingBag className="w-8 h-8" />
+                </div>
+                <div className="space-y-1">
+                  <h2 className="text-lg font-black text-gray-950">Your Cart is Empty</h2>
+                  <p className="text-xs text-gray-500 max-w-xs">
+                    Browse our wholesale catalog and add building materials to get started.
+                  </p>
+                </div>
+                <Link
+                  to="/categories"
+                  className="px-6 py-3 rounded-xl bg-[#07852B] text-white text-xs font-bold shadow-sm"
+                >
+                  Explore Categories
+                </Link>
+              </>
+            )}
+          </div>
         </div>
-        <div className="space-y-2">
-          <h2 className="text-2xl font-black text-industrial-950">Your Cart is Empty</h2>
-          <p className="text-xs text-industrial-500 max-w-sm mx-auto">
-            You don't have any items in your procurement cart yet. Browse our wholesale catalog to get started.
-          </p>
-        </div>
-        <Link
-          to="/catalog"
-          className="inline-flex items-center gap-2 px-6 py-3 bg-brand-600 hover:bg-brand-500 text-white rounded-xl text-xs font-bold shadow-lg shadow-brand-600/25 transition-all"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          <span>Explore Materials Catalog</span>
-        </Link>
-      </div>
+
+      </>
     );
   }
 
   return (
-    <div className="max-w-[1720px] w-full mx-auto px-4 sm:px-8 lg:px-12 py-8 space-y-8">
-      {/* 1. Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-industrial-200">
-        <div>
-          <div className="flex items-center gap-2 text-xs text-industrial-500 mb-1">
-            <Link to="/" className="hover:text-industrial-900">Home</Link>
-            <span>/</span>
-            <span className="font-semibold text-industrial-800">Procurement Cart</span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-black text-industrial-950">
-            Project Procurement Cart ({cart.items.length} SKUs)
+    <div className="max-w-[1720px] w-full mx-auto px-3.5 sm:px-8 lg:px-12 pb-24 md:py-8 md:pb-8 space-y-6 md:space-y-8">
+      {/* Unified Play Store Cart Top Bar */}
+      <div className="-mx-3.5 sm:mx-0 px-4 py-3 bg-white border-b border-gray-200 flex items-center justify-between sticky top-0 z-30 safe-area-top">
+        <div className="flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => navigate(-1)}
+            aria-label="Go back"
+            className="w-8 h-8 -ml-1 rounded-full flex items-center justify-center text-gray-800 hover:bg-gray-100 cursor-pointer"
+          >
+            <ArrowLeft className="w-5 h-5" />
+          </button>
+          <h1 className="text-lg font-black text-gray-950">
+            My Cart ({cart.items.length})
           </h1>
-          {cart.storeName && (
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-brand-50 text-brand-700 border border-brand-200 mt-2">
-              <Store className="w-3.5 h-3.5" />
-              <span>Fulfillment Hub: {cart.storeName}</span>
-            </div>
-          )}
         </div>
-
         <button
+          type="button"
           onClick={() => clearCart()}
-          className="text-xs font-semibold text-rose-600 hover:text-rose-700 underline self-start sm:self-auto cursor-pointer"
+          className="text-xs font-bold text-rose-600 cursor-pointer"
         >
-          Clear All Items
+          Clear All
         </button>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Left Column: Cart Items (8 cols) */}
         <div className="lg:col-span-8 space-y-4">
+          {/* Deliver to Address Card (Matching Mobile App) */}
+          <div className="bg-white rounded-2xl border border-[#E2E8F0] p-4 shadow-[0_2px_8px_rgba(16,44,80,0.04)] flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-xl bg-[#EFF6FF] text-[#2563EB] flex items-center justify-center shrink-0">
+                <MapPin className="w-5 h-5" />
+              </div>
+              <div className="min-w-0">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-[#64748B]">
+                  Deliver to Address
+                </div>
+                <div className="text-sm font-extrabold text-[#0F172A] truncate">{city}</div>
+                <div className="text-xs text-[#64748B] truncate">
+                  {city}{state ? `, ${state}` : ''}
+                </div>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={openPincodeModal}
+              className="px-3 py-1.5 rounded-xl bg-[#F0F7FF] hover:bg-[#E0EEFF] text-[#2563EB] border border-[#BFDBFE] text-xs font-bold shrink-0 cursor-pointer transition-colors"
+            >
+              Change &gt;
+            </button>
+          </div>
+
           <div className="bg-white rounded-3xl border border-industrial-200 shadow-card divide-y divide-industrial-100 overflow-hidden">
             {cart.items.map((item) => {
               const itemId = item.cartItemId ? String(item.cartItemId) : String(item.productId || item.id || '');
@@ -187,9 +277,6 @@ export const CartPage: React.FC = () => {
                           }}
                           className="w-12 text-center font-mono font-bold text-sm text-industrial-900 bg-transparent focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                         />
-                        <span className="text-xs text-industrial-500 font-semibold pr-1.5">
-                          {item.unit || 'Piece'}
-                        </span>
                         <button
                           type="button"
                           onClick={() => updateQuantity(itemId, (item.quantity || 1) + 1)}
@@ -228,12 +315,10 @@ export const CartPage: React.FC = () => {
             })}
           </div>
 
-          <div className="p-4 bg-industrial-900 text-white rounded-2xl flex items-center justify-between text-xs">
-            <div className="flex items-center gap-2">
-              <ShieldCheck className="w-4 h-4 text-emerald-400" />
-              <span>Full GST Input Tax Credit (ITC) with Automated Tax Invoices</span>
-            </div>
-            <span className="text-industrial-400">100% Genuine MTC Verified</span>
+          {/* Free Delivery Unlocked Banner (Left Column) */}
+          <div className="bg-[#ECFDF0] border border-[#BBF7D0] rounded-2xl px-4 py-3 flex items-center gap-2 text-xs sm:text-sm font-bold text-[#07852B]">
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
+            <span>Free Delivery Unlocked</span>
           </div>
         </div>
 
@@ -241,7 +326,7 @@ export const CartPage: React.FC = () => {
         <div className="lg:col-span-4 space-y-6">
           <div className="bg-white rounded-3xl border border-industrial-200 p-6 shadow-card space-y-6">
             <h2 className="text-lg font-black text-industrial-950 border-b border-industrial-100 pb-3">
-              Procurement Summary
+              Order Financial Breakdown
             </h2>
 
             {/* Coupon Code Input */}
@@ -268,102 +353,14 @@ export const CartPage: React.FC = () => {
 
               {couponMessage && (
                 <div
-                  className={`text-xs font-semibold flex items-center gap-1 ${
-                    couponMessage.isError ? 'text-rose-600' : 'text-emerald-600'
-                  }`}
+                  className={`text-xs font-semibold flex items-center gap-1 ${couponMessage.isError ? 'text-rose-600' : 'text-emerald-600'
+                    }`}
                 >
                   {!couponMessage.isError && <CheckCircle2 className="w-3.5 h-3.5" />}
                   <span>{couponMessage.text}</span>
                 </div>
               )}
             </form>
-
-            {/* Active Evaluated Cart Coupons */}
-            {eligibleCoupons.length > 0 && (
-              <div className="space-y-2 pt-1">
-                <div className="text-[11px] font-bold text-industrial-500 uppercase tracking-wider flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5 text-brand-600" />
-                  <span>Eligible Cart Promos & Discounts</span>
-                </div>
-                <div className="space-y-2">
-                  {eligibleCoupons.map((coupon) => {
-                    const isApplied =
-                      cart.appliedCoupon?.code === coupon.code ||
-                      cart.appliedCoupon === coupon.code;
-                    return (
-                      <div
-                        key={coupon.code}
-                        className={`p-3 rounded-2xl border transition-all text-xs flex flex-col gap-2 ${
-                          isApplied
-                            ? 'bg-emerald-50 border-emerald-300 ring-1 ring-emerald-400'
-                            : coupon.isApplicable
-                            ? 'bg-industrial-50/70 border-industrial-200 hover:border-brand-300'
-                            : 'bg-industrial-50/40 border-industrial-200/60 opacity-80'
-                        }`}
-                      >
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="min-w-0 space-y-0.5">
-                            <div className="flex items-center gap-2">
-                              <span className="font-mono font-black text-brand-700 bg-brand-50 border border-brand-200 px-2 py-0.5 rounded text-[11px]">
-                                {coupon.code}
-                              </span>
-                              <span className="font-bold text-industrial-950 truncate">
-                                {coupon.title}
-                              </span>
-                            </div>
-                            <p className="text-[11px] text-industrial-600">
-                              {coupon.description}
-                            </p>
-                          </div>
-
-                          <button
-                            type="button"
-                            disabled={isApplied || !coupon.isApplicable}
-                            onClick={async () => {
-                              setCouponInput(coupon.code);
-                              const res = await applyCoupon(coupon.code);
-                              if (res.success) {
-                                setCouponMessage({ text: res.message, isError: false });
-                                setCouponInput('');
-                              } else {
-                                setCouponMessage({ text: res.message, isError: true });
-                              }
-                            }}
-                            className={`px-3 py-1 rounded-xl text-xs font-bold shrink-0 transition-all cursor-pointer ${
-                              isApplied
-                                ? 'bg-emerald-600 text-white cursor-default'
-                                : coupon.isApplicable
-                                ? 'bg-industrial-900 hover:bg-brand-600 text-white shadow-sm'
-                                : 'bg-industrial-200 text-industrial-400 cursor-not-allowed'
-                            }`}
-                          >
-                            {isApplied ? 'Applied' : 'Apply'}
-                          </button>
-                        </div>
-
-                        {/* Status Note: Savings vs Shortfall */}
-                        <div className="pt-1.5 border-t border-industrial-100 flex items-center justify-between text-[10px]">
-                          {coupon.isApplicable ? (
-                            <span className="text-emerald-700 font-bold flex items-center gap-1">
-                              <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                              <span>Eligible for {formatINR(coupon.estimatedDiscount)} discount</span>
-                            </span>
-                          ) : (
-                            <span className="text-amber-700 font-medium flex items-center gap-1">
-                              <AlertCircle className="w-3 h-3 text-amber-600 shrink-0" />
-                              <span>Add {formatINR(coupon.shortfallAmount)} more to unlock</span>
-                            </span>
-                          )}
-                          <span className="text-industrial-400 font-mono">
-                            Min Order: {formatINR(coupon.minOrderAmount)}
-                          </span>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
 
             {/* Approved Buyer Commercial Discounts */}
             {customerDiscounts.length > 0 && (
@@ -382,13 +379,12 @@ export const CartPage: React.FC = () => {
                     return (
                       <div
                         key={disc.code || disc.discountId}
-                        className={`p-3 rounded-2xl border transition-all text-xs flex flex-col gap-2 ${
-                          isApplied
-                            ? 'bg-emerald-50 border-emerald-300 ring-1 ring-emerald-400'
-                            : isMinMet
+                        className={`p-3 rounded-2xl border transition-all text-xs flex flex-col gap-2 ${isApplied
+                          ? 'bg-emerald-50 border-emerald-300 ring-1 ring-emerald-400'
+                          : isMinMet
                             ? 'bg-amber-50/50 border-amber-200 hover:border-amber-300'
                             : 'bg-industrial-50/40 border-industrial-200/60 opacity-80'
-                        }`}
+                          }`}
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0 space-y-0.5">
@@ -420,13 +416,12 @@ export const CartPage: React.FC = () => {
                                 setCouponMessage({ text: res.message, isError: true });
                               }
                             }}
-                            className={`px-3 py-1 rounded-xl text-xs font-bold shrink-0 transition-all cursor-pointer ${
-                              isApplied
-                                ? 'bg-emerald-600 text-white cursor-default'
-                                : isMinMet
+                            className={`px-3 py-1 rounded-xl text-xs font-bold shrink-0 transition-all cursor-pointer ${isApplied
+                              ? 'bg-emerald-600 text-white cursor-default'
+                              : isMinMet
                                 ? 'bg-industrial-900 hover:bg-brand-600 text-white shadow-sm'
                                 : 'bg-industrial-200 text-industrial-400 cursor-not-allowed'
-                            }`}
+                              }`}
                           >
                             {isApplied ? 'Applied' : 'Apply'}
                           </button>
@@ -447,12 +442,12 @@ export const CartPage: React.FC = () => {
               </div>
             )}
 
-            {/* All Store Coupons */}
+            {/* Coupons */}
             {allCoupons.length > 0 && (
               <div className="space-y-2 pt-3 border-t border-industrial-100">
                 <div className="text-[11px] font-bold text-industrial-500 uppercase tracking-wider flex items-center gap-1.5">
                   <Tag className="w-3.5 h-3.5 text-brand-600" />
-                  <span>All Store Coupons ({allCoupons.length})</span>
+                  <span>Coupons ({allCoupons.length})</span>
                 </div>
                 <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
                   {allCoupons.map((coupon) => {
@@ -464,11 +459,10 @@ export const CartPage: React.FC = () => {
                     return (
                       <div
                         key={coupon.couponId || coupon.code}
-                        className={`p-2.5 rounded-xl border text-xs flex items-center justify-between gap-2 transition-all ${
-                          isApplied
-                            ? 'bg-emerald-50 border-emerald-300 ring-1 ring-emerald-400'
-                            : 'bg-white border-industrial-200 hover:border-brand-300'
-                        }`}
+                        className={`p-2.5 rounded-xl border text-xs flex items-center justify-between gap-2 transition-all ${isApplied
+                          ? 'bg-emerald-50 border-emerald-300 ring-1 ring-emerald-400'
+                          : 'bg-white border-industrial-200 hover:border-brand-300'
+                          }`}
                       >
                         <div className="min-w-0 space-y-0.5">
                           <div className="flex items-center gap-2">
@@ -498,13 +492,12 @@ export const CartPage: React.FC = () => {
                               setCouponMessage({ text: res.message, isError: true });
                             }
                           }}
-                          className={`px-2.5 py-1 rounded-lg text-[10px] font-bold shrink-0 transition-all ${
-                            isApplied
-                              ? 'bg-emerald-600 text-white cursor-default'
-                              : isMinMet
+                          className={`px-2.5 py-1 rounded-lg text-[10px] font-bold shrink-0 transition-all ${isApplied
+                            ? 'bg-emerald-600 text-white cursor-default'
+                            : isMinMet
                               ? 'bg-brand-600 hover:bg-brand-700 text-white'
                               : 'bg-industrial-100 text-industrial-600 hover:bg-industrial-200'
-                          }`}
+                            }`}
                         >
                           {isApplied ? 'Applied' : 'Apply'}
                         </button>

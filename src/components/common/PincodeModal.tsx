@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useLocationStore } from '../../store/useLocationStore';
 import { useToastStore } from '../../store/useToastStore';
-import { MapPin, X, Check, Building2, Truck, Navigation, Loader2 } from 'lucide-react';
+import { MapPin, X, Check, Building2, Truck, Navigation, Loader2, ArrowLeft, Zap } from 'lucide-react';
 
 const POPULAR_LOCATIONS = [
   { pin: '500081', city: 'Hyderabad', state: 'Telangana', hub: 'Hitec Industrial Corridor' },
@@ -60,10 +60,34 @@ export const PincodeModal: React.FC = () => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-industrial-950/70 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden border border-industrial-200 animate-in zoom-in-95 duration-200">
-        {/* Header */}
-        <div className="bg-gradient-to-r from-industrial-900 via-industrial-800 to-industrial-900 text-white p-6 relative">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 bg-industrial-950/70 backdrop-blur-sm animate-in fade-in duration-200">
+      <div className="bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl max-w-lg w-full max-h-[92vh] overflow-y-auto border border-industrial-200 animate-in zoom-in-95 duration-200">
+        {/* Mobile Header (< 640px) */}
+        <div className="sm:hidden px-4 py-3.5 border-b border-gray-200 flex items-center gap-3 sticky top-0 bg-white z-10">
+          <button
+            type="button"
+            onClick={closePincodeModal}
+            aria-label="Close location picker"
+            className="w-8 h-8 -ml-1 rounded-full flex items-center justify-center text-gray-800 hover:bg-gray-100 cursor-pointer"
+          >
+            <ArrowLeft className="w-5 h-5" />
+          </button>
+          <div className="flex-1 min-w-0">
+            <h3 className="text-base font-black text-gray-950 leading-tight">
+              Choose Delivery Location
+            </h3>
+            <p className="text-[11px] text-gray-500">
+              Select pincode or auto-detect via GPS
+            </p>
+          </div>
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-[#166534] text-[10px] font-extrabold border border-emerald-200">
+            <Zap className="w-3 h-3 fill-current" />
+            24-HR EXPRESS
+          </span>
+        </div>
+
+        {/* Desktop Header */}
+        <div className="hidden sm:block bg-gradient-to-r from-industrial-900 via-industrial-800 to-industrial-900 text-white p-6 relative">
           <button
             onClick={closePincodeModal}
             className="absolute top-4 right-4 text-industrial-400 hover:text-white p-1 rounded-full hover:bg-white/10 transition-colors cursor-pointer"

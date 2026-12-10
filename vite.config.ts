@@ -8,6 +8,26 @@ export default defineConfig({
     tailwindcss(),
     react(),
   ],
+  build: {
+    outDir: 'dist',
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('node_modules')) {
+            if (id.includes('firebase')) return 'vendor-firebase';
+            if (id.includes('@capacitor')) return 'vendor-capacitor';
+            if (id.includes('react-router-dom') || id.includes('react-dom') || id.includes('/react/')) {
+              return 'vendor-react';
+            }
+            if (id.includes('@tanstack/react-query') || id.includes('axios') || id.includes('zustand')) {
+              return 'vendor-state';
+            }
+            if (id.includes('lucide-react')) return 'vendor-icons';
+          }
+        },
+      },
+    },
+  },
   server: {
     port: 5180,
     strictPort: true,
@@ -17,6 +37,9 @@ export default defineConfig({
         target: 'https://api.hinchmart.com',
         changeOrigin: true,
         secure: false,
+        headers: {
+          Origin: 'https://api.hinchmart.com',
+        },
       },
     },
   },

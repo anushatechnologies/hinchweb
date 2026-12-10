@@ -241,16 +241,32 @@ export const productApi = {
   // Get Product By Slug
   async getProductBySlug(slug: string): Promise<Product | null> {
     if (!slug) return null;
-    try {
-      const product = await this.getProductById(slug);
-      if (product) return product;
-    } catch {
-      // fallback to searching by slug
+    if (/^\d+$/.test(slug)) {
+      try {
+        const product = await this.getProductById(slug);
+        if (product) return product;
+      } catch {
+        // fallback below
+      }
     }
 
-    const { products } = await this.getProducts({ search: slug, limit: 10 });
-    const match = products.find(
-      (p) => p.slug.toLowerCase() === slug.toLowerCase() || String(p.productId) === slug || p.id === slug
+    const searchQuery = slug.replace(/-/g, ' ').trim();
+    const { products } = await this.getProducts({ search: searchQuery, limit: 30 });
+    let match = products.find(
+      (p) =>
+        p.slug?.toLowerCase() === slug.toLowerCase() ||
+        String(p.productId) === slug ||
+        p.id === slug
+    );
+    if (match) return match;
+
+    // Secondary fallback when product title does not contain the slug words
+    const allRes = await this.getProducts({ limit: 100 });
+    match = allRes.products.find(
+      (p) =>
+        p.slug?.toLowerCase() === slug.toLowerCase() ||
+        String(p.productId) === slug ||
+        p.id === slug
     );
     return match || null;
   },

@@ -783,6 +783,8 @@ export interface OrderItem {
   productImage?: string;
   imageUrl?: string;
   brand?: string;
+  sku?: string;
+  category?: string;
   quantity: number;
   unit: ProductUnit;
   price?: number;

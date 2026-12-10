@@ -38,8 +38,10 @@ export function mapBackendCategory(raw: any): Category {
     active: raw.active ?? true,
     sortOrder: raw.sortOrder ?? 1,
     productCount: Number(raw.productCount ?? 0),
-    subcategories: Array.isArray(raw.subcategories)
-      ? raw.subcategories.map(mapBackendSubcategory).filter((s: Subcategory) => s.active !== false)
+    subcategories: Array.isArray(raw.subcategories || raw.subCategories)
+      ? (raw.subcategories || raw.subCategories)
+          .map(mapBackendSubcategory)
+          .filter((s: Subcategory) => s.active !== false)
       : [],
     createdAt: raw.createdAt,
   };
